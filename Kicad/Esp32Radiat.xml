@@ -1,0 +1,531 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<export version="E">
+  <design>
+    <source>/home/fbreton/dev/kicad/Esp32Radiat/Esp32Radiat.kicad_sch</source>
+    <date>Sat Feb 17 12:18:28 2024</date>
+    <tool>Eeschema 7.0.5-7.0.5~ubuntu22.04.1</tool>
+    <sheet number="1" name="/" tstamps="/">
+      <title_block>
+        <title/>
+        <company/>
+        <rev/>
+        <date/>
+        <source>Esp32Radiat.kicad_sch</source>
+        <comment number="1" value=""/>
+        <comment number="2" value=""/>
+        <comment number="3" value=""/>
+        <comment number="4" value=""/>
+        <comment number="5" value=""/>
+        <comment number="6" value=""/>
+        <comment number="7" value=""/>
+        <comment number="8" value=""/>
+        <comment number="9" value=""/>
+      </title_block>
+    </sheet>
+  </design>
+  <components>
+    <comp ref="J1">
+      <value>Conn_01x02</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical</footprint>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="ki_keywords" value="connector"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>eb092355-6760-4888-a852-55eb8d346b2c</tstamps>
+    </comp>
+    <comp ref="J2">
+      <value>Conn_01x02</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x02_P2.00mm_Vertical</footprint>
+      <libsource lib="Connector_Generic" part="Conn_01x02" description="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="ki_keywords" value="connector"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>3bdff430-5c2d-451c-b99c-e7a9129b573a</tstamps>
+    </comp>
+    <comp ref="J3">
+      <value>Conn_01x03</value>
+      <footprint>Connector_JST:JST_PH_B2B-PH-K_1x03_P2.00mm_Vertical</footprint>
+      <libsource lib="Connector_Generic" part="Conn_01x03" description="Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="ki_keywords" value="connector"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>4a9137db-9a5d-4a7e-b629-87d6d08d10c0</tstamps>
+    </comp>
+    <comp ref="J4">
+      <value>Conn_01x08</value>
+      <footprint>Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical</footprint>
+      <libsource lib="Connector_Generic" part="Conn_01x08" description="Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)"/>
+      <property name="ki_keywords" value="connector"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f6db4bef-face-4b41-9de7-b2f5af33a71a</tstamps>
+    </comp>
+    <comp ref="R1">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>9ec999ee-ec7d-4ea4-994d-d5bf2bab5d2b</tstamps>
+    </comp>
+    <comp ref="R2">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>e4db117b-cc5f-458e-89a6-2b39d67e6896</tstamps>
+    </comp>
+    <comp ref="R3">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>b3a2decf-c968-42aa-b2ee-7056328a9543</tstamps>
+    </comp>
+    <comp ref="R4">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1d650b62-bc37-452c-8315-db5ea20087bc</tstamps>
+    </comp>
+    <comp ref="R5">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>ff6f8323-3e3b-4c95-b256-7dcdb0389d29</tstamps>
+    </comp>
+    <comp ref="R6">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>f943c80a-afac-48ea-b07e-f47e538e6656</tstamps>
+    </comp>
+    <comp ref="R7">
+      <value>R</value>
+      <footprint>Resistor_THT:R_Axial_DIN0204_L3.6mm_D1.6mm_P7.62mm_Horizontal</footprint>
+      <libsource lib="Device" part="R" description="Resistor"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Resistor"/>
+      <property name="ki_keywords" value="R res resistor"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>60de7625-c2c3-4840-8328-d4ba48123076</tstamps>
+    </comp>
+    <comp ref="SW1">
+      <value>SW_Push</value>
+      <footprint>Button_Switch_THT:SW_PUSH_6mm_H5mm</footprint>
+      <libsource lib="Switch" part="SW_Push" description="Push button switch, generic, two pins"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Push button switch, generic, two pins"/>
+      <property name="ki_keywords" value="switch normally-open pushbutton push-button"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>8a64a959-3c8e-4108-87c5-96e73186aa0f</tstamps>
+    </comp>
+    <comp ref="SW2">
+      <value>SW_Push</value>
+      <footprint>Button_Switch_THT:SW_PUSH_6mm_H5mm</footprint>
+      <libsource lib="Switch" part="SW_Push" description="Push button switch, generic, two pins"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Push button switch, generic, two pins"/>
+      <property name="ki_keywords" value="switch normally-open pushbutton push-button"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>fc19ab9e-e919-4437-9238-8f0deb7dc9a7</tstamps>
+    </comp>
+    <comp ref="SW3">
+      <value>SW_Push</value>
+      <footprint>Button_Switch_THT:SW_PUSH_6mm_H5mm</footprint>
+      <libsource lib="Switch" part="SW_Push" description="Push button switch, generic, two pins"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Push button switch, generic, two pins"/>
+      <property name="ki_keywords" value="switch normally-open pushbutton push-button"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>eb5dcdea-25a4-42c0-b24a-ac19f5492b50</tstamps>
+    </comp>
+    <comp ref="SW4">
+      <value>SW_Push</value>
+      <footprint>Button_Switch_THT:SW_PUSH_6mm_H5mm</footprint>
+      <libsource lib="Switch" part="SW_Push" description="Push button switch, generic, two pins"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Push button switch, generic, two pins"/>
+      <property name="ki_keywords" value="switch normally-open pushbutton push-button"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>a4f61782-ca26-4d87-a92e-f4db0bde8980</tstamps>
+    </comp>
+    <comp ref="SW5">
+      <value>SW_Push</value>
+      <footprint>Button_Switch_THT:SW_PUSH_6mm_H5mm</footprint>
+      <libsource lib="Switch" part="SW_Push" description="Push button switch, generic, two pins"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Push button switch, generic, two pins"/>
+      <property name="ki_keywords" value="switch normally-open pushbutton push-button"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>1e082ab2-24bc-41ea-b3a8-d8571198e088</tstamps>
+    </comp>
+    <comp ref="SW6">
+      <value>SW_Push</value>
+      <footprint>Button_Switch_THT:SW_PUSH_6mm_H5mm</footprint>
+      <libsource lib="Switch" part="SW_Push" description="Push button switch, generic, two pins"/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <property name="ki_description" value="Push button switch, generic, two pins"/>
+      <property name="ki_keywords" value="switch normally-open pushbutton push-button"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>2e5fdd0f-f29f-46ed-82eb-3a79ae62d19d</tstamps>
+    </comp>
+    <comp ref="U1">
+      <value>mini_esp32</value>
+      <footprint>ESP32_mini_KiCad_Library:ESP32_mini</footprint>
+      <libsource lib="ESP32_mini" part="mini_esp32" description=""/>
+      <property name="Sheetname" value=""/>
+      <property name="Sheetfile" value="Esp32Radiat.kicad_sch"/>
+      <sheetpath names="/" tstamps="/"/>
+      <tstamps>514d53f4-5c1e-46cb-b4f8-fbc1761bfc3d</tstamps>
+    </comp>
+  </components>
+  <libparts>
+    <libpart lib="Connector_Generic" part="Conn_01x02">
+      <description>Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <docs>~</docs>
+      <footprints>
+        <fp>Connector*:*_1x??_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x02</field>
+        <field name="Datasheet">~</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Connector_Generic" part="Conn_01x03">
+      <description>Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <docs>~</docs>
+      <footprints>
+        <fp>Connector*:*_1x??_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x03</field>
+        <field name="Datasheet">~</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+        <pin num="3" name="Pin_3" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Connector_Generic" part="Conn_01x08">
+      <description>Generic connector, single row, 01x08, script generated (kicad-library-utils/schlib/autogen/connector/)</description>
+      <docs>~</docs>
+      <footprints>
+        <fp>Connector*:*_1x??_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">J</field>
+        <field name="Value">Conn_01x08</field>
+        <field name="Datasheet">~</field>
+      </fields>
+      <pins>
+        <pin num="1" name="Pin_1" type="passive"/>
+        <pin num="2" name="Pin_2" type="passive"/>
+        <pin num="3" name="Pin_3" type="passive"/>
+        <pin num="4" name="Pin_4" type="passive"/>
+        <pin num="5" name="Pin_5" type="passive"/>
+        <pin num="6" name="Pin_6" type="passive"/>
+        <pin num="7" name="Pin_7" type="passive"/>
+        <pin num="8" name="Pin_8" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Device" part="R">
+      <description>Resistor</description>
+      <docs>~</docs>
+      <footprints>
+        <fp>R_*</fp>
+      </footprints>
+      <fields>
+        <field name="Reference">R</field>
+        <field name="Value">R</field>
+        <field name="Datasheet">~</field>
+      </fields>
+      <pins>
+        <pin num="1" name="" type="passive"/>
+        <pin num="2" name="" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="ESP32_mini" part="mini_esp32">
+      <fields>
+        <field name="Reference">U</field>
+        <field name="Value">mini_esp32</field>
+      </fields>
+      <pins>
+        <pin num="1" name="GND" type="power_in"/>
+        <pin num="2" name="RST" type="input"/>
+        <pin num="3" name="NC" type="no_connect"/>
+        <pin num="4" name="IO_36/SVP/A0" type="bidirectional"/>
+        <pin num="5" name="IO_39/SVN" type="bidirectional"/>
+        <pin num="6" name="IO_26/D0" type="bidirectional"/>
+        <pin num="7" name="IO_35" type="bidirectional"/>
+        <pin num="8" name="IO_18/D5" type="bidirectional"/>
+        <pin num="9" name="IO_33" type="bidirectional"/>
+        <pin num="10" name="IO_19/D6" type="bidirectional"/>
+        <pin num="11" name="IO_34" type="bidirectional"/>
+        <pin num="12" name="IO_23/D7" type="bidirectional"/>
+        <pin num="13" name="IO_14/TMS" type="bidirectional"/>
+        <pin num="14" name="IO_05/D8" type="bidirectional"/>
+        <pin num="15" name="NC" type="no_connect"/>
+        <pin num="16" name="3V3" type="power_in"/>
+        <pin num="17" name="IO_09/SD2" type="bidirectional"/>
+        <pin num="18" name="IO_13/TCK" type="bidirectional"/>
+        <pin num="19" name="CMD" type="passive"/>
+        <pin num="20" name="IO_10/SD3" type="bidirectional"/>
+        <pin num="21" name="TXD" type="passive"/>
+        <pin num="22" name="GND" type="power_in"/>
+        <pin num="23" name="RXD" type="passive"/>
+        <pin num="24" name="IO_27" type="bidirectional"/>
+        <pin num="25" name="IO_22/D1/SCL" type="bidirectional"/>
+        <pin num="26" name="IO_25" type="bidirectional"/>
+        <pin num="27" name="IO_21/D2/SDA" type="bidirectional"/>
+        <pin num="28" name="IO_32" type="bidirectional"/>
+        <pin num="29" name="IO_17/D3" type="bidirectional"/>
+        <pin num="30" name="IO_12/TDI" type="bidirectional"/>
+        <pin num="31" name="IO_16/D4" type="bidirectional"/>
+        <pin num="32" name="IO_04" type="bidirectional"/>
+        <pin num="33" name="GND" type="power_in"/>
+        <pin num="34" name="IO_00" type="bidirectional"/>
+        <pin num="35" name="VCC_(USB)" type="power_in"/>
+        <pin num="36" name="IO_02" type="bidirectional"/>
+        <pin num="37" name="TD0" type="passive"/>
+        <pin num="38" name="SD1" type="passive"/>
+        <pin num="39" name="SD0" type="passive"/>
+        <pin num="40" name="CLK" type="passive"/>
+      </pins>
+    </libpart>
+    <libpart lib="Switch" part="SW_Push">
+      <description>Push button switch, generic, two pins</description>
+      <docs>~</docs>
+      <fields>
+        <field name="Reference">SW</field>
+        <field name="Value">SW_Push</field>
+        <field name="Datasheet">~</field>
+      </fields>
+      <pins>
+        <pin num="1" name="1" type="passive"/>
+        <pin num="2" name="2" type="passive"/>
+      </pins>
+    </libpart>
+  </libparts>
+  <libraries>
+    <library logical="Connector_Generic">
+      <uri>/snap/itrue-kicad/current/usr/share/kicad/symbols/Connector_Generic.kicad_sym</uri>
+    </library>
+    <library logical="Device">
+      <uri>/snap/itrue-kicad/current/usr/share/kicad/symbols/Device.kicad_sym</uri>
+    </library>
+    <library logical="ESP32_mini">
+      <uri>/home/fbreton/dev/kicad/libraries/MCU_Modules/ESP32_mini_KiCad_Library/ESP32_mini.lib</uri>
+    </library>
+    <library logical="Switch">
+      <uri>/snap/itrue-kicad/current/usr/share/kicad/symbols/Switch.kicad_sym</uri>
+    </library>
+  </libraries>
+  <nets>
+    <net code="1" name="+3.3V">
+      <node ref="J3" pin="3" pinfunction="Pin_3" pintype="passive"/>
+      <node ref="R1" pin="1" pintype="passive"/>
+      <node ref="R2" pin="1" pintype="passive"/>
+      <node ref="R3" pin="1" pintype="passive"/>
+      <node ref="R4" pin="1" pintype="passive"/>
+      <node ref="R5" pin="1" pintype="passive"/>
+      <node ref="R6" pin="1" pintype="passive"/>
+      <node ref="R7" pin="1" pintype="passive"/>
+      <node ref="U1" pin="16" pinfunction="3V3" pintype="power_in"/>
+    </net>
+    <net code="2" name="DEC">
+      <node ref="R5" pin="2" pintype="passive"/>
+      <node ref="SW5" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="U1" pin="28" pinfunction="IO_32" pintype="bidirectional"/>
+    </net>
+    <net code="3" name="ECO">
+      <node ref="R6" pin="2" pintype="passive"/>
+      <node ref="SW4" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="U1" pin="13" pinfunction="IO_14/TMS" pintype="bidirectional"/>
+    </net>
+    <net code="4" name="GND">
+      <node ref="J1" pin="1" pinfunction="Pin_1" pintype="passive"/>
+      <node ref="J2" pin="1" pinfunction="Pin_1" pintype="passive"/>
+      <node ref="J3" pin="1" pinfunction="Pin_1" pintype="passive"/>
+      <node ref="J4" pin="1" pinfunction="Pin_1" pintype="passive"/>
+      <node ref="SW1" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="SW2" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="SW3" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="SW4" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="SW5" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="SW6" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="U1" pin="1" pinfunction="GND" pintype="power_in"/>
+      <node ref="U1" pin="22" pinfunction="GND" pintype="power_in"/>
+      <node ref="U1" pin="33" pinfunction="GND" pintype="power_in"/>
+    </net>
+    <net code="5" name="INC">
+      <node ref="R2" pin="2" pintype="passive"/>
+      <node ref="SW1" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="U1" pin="24" pinfunction="IO_27" pintype="bidirectional"/>
+    </net>
+    <net code="6" name="M">
+      <node ref="R7" pin="2" pintype="passive"/>
+      <node ref="SW6" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="U1" pin="18" pinfunction="IO_13/TCK" pintype="bidirectional"/>
+    </net>
+    <net code="7" name="Net-(J2-Pin_2)">
+      <node ref="J2" pin="2" pinfunction="Pin_2" pintype="passive"/>
+      <node ref="U1" pin="37" pinfunction="TD0" pintype="passive"/>
+    </net>
+    <net code="8" name="Net-(J3-Pin_2)">
+      <node ref="J3" pin="2" pinfunction="Pin_2" pintype="passive"/>
+      <node ref="R1" pin="2" pintype="passive"/>
+      <node ref="U1" pin="29" pinfunction="IO_17/D3" pintype="bidirectional"/>
+    </net>
+    <net code="9" name="Net-(J4-Pin_3)">
+      <node ref="J4" pin="3" pinfunction="Pin_3" pintype="passive"/>
+      <node ref="U1" pin="8" pinfunction="IO_18/D5" pintype="bidirectional"/>
+    </net>
+    <net code="10" name="Net-(J4-Pin_4)">
+      <node ref="J4" pin="4" pinfunction="Pin_4" pintype="passive"/>
+      <node ref="U1" pin="12" pinfunction="IO_23/D7" pintype="bidirectional"/>
+    </net>
+    <net code="11" name="Net-(J4-Pin_5)">
+      <node ref="J4" pin="5" pinfunction="Pin_5" pintype="passive"/>
+      <node ref="U1" pin="31" pinfunction="IO_16/D4" pintype="bidirectional"/>
+    </net>
+    <net code="12" name="Net-(J4-Pin_6)">
+      <node ref="J4" pin="6" pinfunction="Pin_6" pintype="passive"/>
+      <node ref="U1" pin="6" pinfunction="IO_26/D0" pintype="bidirectional"/>
+    </net>
+    <net code="13" name="Net-(J4-Pin_7)">
+      <node ref="J4" pin="7" pinfunction="Pin_7" pintype="passive"/>
+      <node ref="U1" pin="14" pinfunction="IO_05/D8" pintype="bidirectional"/>
+    </net>
+    <net code="14" name="Net-(J4-Pin_8)">
+      <node ref="J4" pin="8" pinfunction="Pin_8" pintype="passive"/>
+      <node ref="U1" pin="32" pinfunction="IO_04" pintype="bidirectional"/>
+    </net>
+    <net code="15" name="PRG">
+      <node ref="R3" pin="2" pintype="passive"/>
+      <node ref="SW2" pin="2" pinfunction="2" pintype="passive"/>
+      <node ref="U1" pin="9" pinfunction="IO_33" pintype="bidirectional"/>
+    </net>
+    <net code="16" name="PWR">
+      <node ref="R4" pin="2" pintype="passive"/>
+      <node ref="SW3" pin="1" pinfunction="1" pintype="passive"/>
+      <node ref="U1" pin="7" pinfunction="IO_35" pintype="bidirectional"/>
+    </net>
+    <net code="17" name="VCC">
+      <node ref="J1" pin="2" pinfunction="Pin_2" pintype="passive"/>
+      <node ref="J4" pin="2" pinfunction="Pin_2" pintype="passive"/>
+      <node ref="U1" pin="35" pinfunction="VCC_(USB)" pintype="power_in"/>
+    </net>
+    <net code="18" name="unconnected-(U1-CLK-Pad40)">
+      <node ref="U1" pin="40" pinfunction="CLK" pintype="passive"/>
+    </net>
+    <net code="19" name="unconnected-(U1-CMD-Pad19)">
+      <node ref="U1" pin="19" pinfunction="CMD" pintype="passive"/>
+    </net>
+    <net code="20" name="unconnected-(U1-IO_00-Pad34)">
+      <node ref="U1" pin="34" pinfunction="IO_00" pintype="bidirectional"/>
+    </net>
+    <net code="21" name="unconnected-(U1-IO_02-Pad36)">
+      <node ref="U1" pin="36" pinfunction="IO_02" pintype="bidirectional"/>
+    </net>
+    <net code="22" name="unconnected-(U1-IO_09{slash}SD2-Pad17)">
+      <node ref="U1" pin="17" pinfunction="IO_09/SD2" pintype="bidirectional"/>
+    </net>
+    <net code="23" name="unconnected-(U1-IO_10{slash}SD3-Pad20)">
+      <node ref="U1" pin="20" pinfunction="IO_10/SD3" pintype="bidirectional"/>
+    </net>
+    <net code="24" name="unconnected-(U1-IO_12{slash}TDI-Pad30)">
+      <node ref="U1" pin="30" pinfunction="IO_12/TDI" pintype="bidirectional"/>
+    </net>
+    <net code="25" name="unconnected-(U1-IO_19{slash}D6-Pad10)">
+      <node ref="U1" pin="10" pinfunction="IO_19/D6" pintype="bidirectional"/>
+    </net>
+    <net code="26" name="unconnected-(U1-IO_21{slash}D2{slash}SDA-Pad27)">
+      <node ref="U1" pin="27" pinfunction="IO_21/D2/SDA" pintype="bidirectional"/>
+    </net>
+    <net code="27" name="unconnected-(U1-IO_22{slash}D1{slash}SCL-Pad25)">
+      <node ref="U1" pin="25" pinfunction="IO_22/D1/SCL" pintype="bidirectional"/>
+    </net>
+    <net code="28" name="unconnected-(U1-IO_25-Pad26)">
+      <node ref="U1" pin="26" pinfunction="IO_25" pintype="bidirectional"/>
+    </net>
+    <net code="29" name="unconnected-(U1-IO_34-Pad11)">
+      <node ref="U1" pin="11" pinfunction="IO_34" pintype="bidirectional"/>
+    </net>
+    <net code="30" name="unconnected-(U1-IO_36{slash}SVP{slash}A0-Pad4)">
+      <node ref="U1" pin="4" pinfunction="IO_36/SVP/A0" pintype="bidirectional"/>
+    </net>
+    <net code="31" name="unconnected-(U1-IO_39{slash}SVN-Pad5)">
+      <node ref="U1" pin="5" pinfunction="IO_39/SVN" pintype="bidirectional"/>
+    </net>
+    <net code="32" name="unconnected-(U1-NC-Pad3)">
+      <node ref="U1" pin="3" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="33" name="unconnected-(U1-NC-Pad15)">
+      <node ref="U1" pin="15" pinfunction="NC" pintype="no_connect"/>
+    </net>
+    <net code="34" name="unconnected-(U1-RST-Pad2)">
+      <node ref="U1" pin="2" pinfunction="RST" pintype="input"/>
+    </net>
+    <net code="35" name="unconnected-(U1-RXD-Pad23)">
+      <node ref="U1" pin="23" pinfunction="RXD" pintype="passive"/>
+    </net>
+    <net code="36" name="unconnected-(U1-SD0-Pad39)">
+      <node ref="U1" pin="39" pinfunction="SD0" pintype="passive"/>
+    </net>
+    <net code="37" name="unconnected-(U1-SD1-Pad38)">
+      <node ref="U1" pin="38" pinfunction="SD1" pintype="passive"/>
+    </net>
+    <net code="38" name="unconnected-(U1-TXD-Pad21)">
+      <node ref="U1" pin="21" pinfunction="TXD" pintype="passive"/>
+    </net>
+  </nets>
+</export>

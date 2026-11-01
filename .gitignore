@@ -1,0 +1,5 @@
+esp32/**/build/
+*.apk
+*.wpu
+Kicad/*-backups/
+Kicad/fp-info-cache
