@@ -1,0 +1,1576 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warm Control</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f5f8;
+  --surface: #fff1ec;
+  --header: #fff8f6;
+  --outline: #3b2f2c;
+  --outline-soft: #e2cfc9;
+  --text: #231917;
+  --muted: #85736e;
+  --primary: #8f4c38;
+  --on-primary: #ffffff;
+  --green: #3b8f3f;
+  --heat: #e8501d;
+  --danger: #c62828;
+  --grid: #eadcd7;
+  --track: #f6e5df;
+  --off: #b3a6a2;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --tooltip: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #1a1110;
+    --surface: #2a201d;
+    --header: #231917;
+    --outline: #a08c87;
+    --outline-soft: #53433f;
+    --text: #f1dfda;
+    --muted: #a8948f;
+    --primary: #ffb5a0;
+    --on-primary: #561f0f;
+    --green: #7bc67e;
+    --heat: #ff7a50;
+    --danger: #ff8a80;
+    --grid: #3d302d;
+    --track: #352825;
+    --off: #6f625f;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --tooltip: #322623;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1110; --surface: #2a201d; --header: #231917; --outline: #a08c87; --outline-soft: #53433f;
+  --text: #f1dfda; --muted: #a8948f; --primary: #ffb5a0; --on-primary: #561f0f; --green: #7bc67e;
+  --heat: #ff7a50; --danger: #ff8a80; --grid: #3d302d; --track: #352825; --off: #6f625f;
+  --series-1: #3987e5; --series-2: #d95926; --tooltip: #322623;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.4 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+svg.icon { width: 20px; height: 20px; fill: currentColor; flex: none; }
+[hidden] { display: none !important; }
+
+header {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; gap: 8px;
+  height: 64px; padding: 0 12px 0 16px;
+  background: var(--header);
+  border-bottom: 1px solid var(--outline-soft);
+}
+header h1 { font-size: 22px; font-weight: 400; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header .titles { flex: 1; min-width: 0; }
+header .sub { font-size: 12px; color: var(--muted); }
+.icon-button {
+  display: inline-grid; place-items: center;
+  width: 40px; height: 40px; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer;
+}
+.icon-button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+.icon-button:disabled { opacity: .35; cursor: default; background: transparent; }
+.live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--off); }
+.live.on::before { background: var(--green); }
+
+main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+/* Dashboard */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+}
+.radiator {
+  display: flex; flex-direction: column; gap: 6px;
+  min-height: 196px; padding: 10px 10px 10px 12px;
+  text-align: left; cursor: pointer;
+}
+.radiator:hover { background: color-mix(in srgb, var(--surface) 92%, var(--text)); }
+.radiator:focus-visible, .icon-button:focus-visible, .range button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.radiator .top { display: flex; align-items: center; gap: 6px; }
+.radiator .name { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radiator .temp { font-size: 32px; line-height: 1.2; }
+.radiator .temp.unknown, .measure .value.unknown { color: var(--muted); }
+.radiator canvas { width: 100%; height: 34px; margin-top: auto; }
+.badge { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.badge svg { width: 18px; height: 18px; }
+.badge.eco { color: var(--green); }
+.badge.heat { color: var(--heat); }
+.wifi.on { color: var(--green); }
+.wifi { color: var(--muted); }
+.wifi svg { width: 16px; height: 16px; }
+.empty { text-align: center; color: var(--muted); padding: 64px 16px; }
+.empty svg { width: 48px; height: 48px; opacity: .6; }
+
+/* Radiator page */
+.detail { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .detail { grid-template-columns: minmax(0, 1fr); } }
+.controls { display: flex; flex-direction: column; gap: 12px; }
+.measure { padding: 24px 16px; text-align: center; }
+.measure .value { font-size: 56px; line-height: 1.15; }
+.measure .line { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 8px; color: var(--muted); }
+.row { display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 16px; min-height: 64px; }
+.row .label { flex: 1; min-width: 0; }
+.row .label small { display: block; color: var(--muted); font-size: 13px; }
+.row.active, .row.active .icon-lead { color: var(--primary); }
+.stepper { display: flex; align-items: center; gap: 2px; }
+.stepper output { min-width: 76px; text-align: center; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.stepper output.pending { color: var(--primary); font-style: italic; }
+.switch { position: relative; width: 52px; height: 32px; border-radius: 16px; border: 2px solid var(--outline); background: var(--track); cursor: pointer; flex: none; padding: 0; }
+.switch::after { content: ""; position: absolute; top: 6px; left: 6px; width: 16px; height: 16px; border-radius: 50%; background: var(--outline); transition: all .15s; }
+.switch[aria-checked="true"] { background: var(--primary); border-color: var(--primary); }
+.switch[aria-checked="true"]::after { left: 22px; top: 2px; width: 24px; height: 24px; background: var(--on-primary); }
+.switch:disabled { opacity: .4; cursor: default; }
+.power {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 48px; border-radius: 24px; cursor: pointer; font-weight: 500;
+  border: 1px solid var(--outline); background: transparent; color: var(--danger);
+}
+.power.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.power:disabled { opacity: .4; cursor: default; }
+.footer { text-align: center; color: var(--muted); font-size: 12px; }
+.footer .message { margin-top: 6px; }
+
+.history { padding: 12px 16px 16px; }
+.history-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.history-head h2 { flex: 1; margin: 0; font-size: 17px; font-weight: 500; white-space: nowrap; }
+.range { display: inline-flex; border: 1px solid var(--outline); border-radius: 18px; overflow: hidden; }
+.range button { border: 0; background: transparent; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+.range button + button { border-left: 1px solid var(--outline); }
+.range button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 4px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key-line { width: 16px; height: 2px; border-radius: 1px; }
+.key-box { width: 12px; height: 10px; border-radius: 2px; }
+.chart { position: relative; height: 320px; transition: opacity .2s; }
+.chart.loading { opacity: .5; }
+.chart canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+.chart .nodata { position: absolute; inset: 0 0 80px 58px; display: grid; place-items: center; color: var(--muted); font-size: 14px; pointer-events: none; }
+.tooltip {
+  position: absolute; z-index: 2; pointer-events: none;
+  min-width: 150px; padding: 8px 10px; border-radius: 8px;
+  background: var(--tooltip); border: 1px solid var(--outline-soft);
+  box-shadow: 0 2px 8px rgb(0 0 0 / .15); font-size: 12px; color: var(--muted);
+}
+.tooltip .when { margin-bottom: 4px; }
+.tooltip .tip-row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tooltip strong { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; }
+details.data { margin-top: 12px; font-size: 13px; }
+details.data summary { cursor: pointer; color: var(--muted); }
+.table-wrap { max-height: 320px; overflow: auto; margin-top: 8px; }
+details.data table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+details.data th, details.data td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+details.data th:first-child, details.data td:first-child { text-align: left; }
+details.data th { position: sticky; top: 0; background: var(--surface); font-weight: 500; color: var(--muted); }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10;
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 8px;
+  background: var(--text); color: var(--bg); font-size: 14px;
+}
+
+/* Schedule & vacation */
+.text-button {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 18px; padding: 8px 12px; background: transparent;
+  color: var(--primary); font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.text-button:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.text-button.danger { color: var(--danger); }
+.filled { border: 0; border-radius: 20px; padding: 10px 20px; background: var(--primary); color: var(--on-primary); font-weight: 500; cursor: pointer; }
+.text-button:disabled, .filled:disabled, .chip:disabled { opacity: .4; cursor: default; }
+.text-button:focus-visible, .filled:focus-visible, .chip:focus-visible, .switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px solid var(--outline); border-radius: 8px; padding: 6px 12px; background: transparent; font-size: 14px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 18%, transparent); border-color: var(--primary); font-weight: 500; }
+.plan-line { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.plan-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-line svg { width: 16px; height: 16px; }
+.plan-line.override { color: var(--primary); }
+.plan-line.vacation { color: var(--series-1); }
+.banner { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 12px; padding: 10px 8px 10px 16px; text-align: left; cursor: pointer; }
+.banner > svg { color: var(--series-1); }
+.banner .text { flex: 1; min-width: 0; }
+.banner small { display: block; color: var(--muted); font-size: 13px; }
+.program-head { display: flex; align-items: center; gap: 12px; padding: 12px 8px 8px 16px; }
+.program-head .label { flex: 1; min-width: 0; }
+.program-head .label small { display: block; color: var(--muted); font-size: 13px; }
+.program-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 8px 8px 16px; }
+.program-foot .plan-line { flex: 1; font-size: 14px; }
+.week { display: grid; gap: 4px; padding: 0 16px 4px; }
+.week .day { display: grid; grid-template-columns: 30px minmax(0, 1fr); align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.week .day.today { color: var(--text); font-weight: 500; }
+.scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.bar { position: relative; height: 12px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.bar i { position: absolute; top: 0; bottom: 0; background: var(--green); }
+.bar i.now { width: 2px; margin-left: -1px; background: var(--text); }
+.stack { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.stack > .stack { width: 100%; }
+.hint { margin: 0; color: var(--muted); font-size: 13px; }
+.day-edit { display: flex; flex-direction: column; gap: 8px; padding: 10px 8px 6px 16px; }
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.day-edit .bar { margin-right: 8px; }
+.range-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.range-row small { color: var(--muted); }
+.range-row .icon-button { width: 34px; height: 34px; }
+input[type="time"], input[type="datetime-local"] {
+  font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--outline); border-radius: 8px; padding: 6px 8px; min-height: 36px;
+}
+input:disabled { opacity: .5; }
+.copy-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-right: 8px; padding: 8px 0; border-top: 1px dashed var(--outline-soft); }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.form { display: flex; flex-direction: column; gap: 18px; padding: 16px; }
+.field { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.field > .flabel { font-weight: 500; }
+.field small { color: var(--muted); font-size: 13px; }
+.field .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.summary { margin: 0; padding: 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
+.vac-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 12px 12px 16px; }
+.vac-status > svg { color: var(--series-1); }
+.vac-status .text { flex: 1; min-width: 200px; }
+.vac-status small { display: block; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.36.89-.75.59-1.81-1.37-2-3.34-1.84-4.75.06-.52-.62-.77-.91-.34C4.69 10.16 4 11.84 4 14.37c.38 5.6 5.11 7.32 6.81 7.54 2.43.31 5.06-.14 6.95-1.87 2.08-1.93 2.84-5.01 1.72-7.69zm-9.28 5.03c1.44-.35 2.18-1.39 2.38-2.31.33-1.43-.96-2.83-.09-5.09.33 1.87 3.27 3.04 3.27 5.08.08 2.53-2.66 4.7-5.56 2.32z"/></symbol>
+  <symbol id="i-eco" viewBox="0 0 24 24"><path d="M6.05 8.05a7 7 0 0 0-.02 9.88c1.47-3.4 4.09-6.24 7.36-7.93-2.77 2.34-4.71 5.61-5.39 9.32 2.6 1.23 5.8.78 7.95-1.37C19.43 14.47 20 4 20 4S9.53 4.57 6.05 8.05z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42A6.92 6.92 0 0 1 19 12a7 7 0 1 1-11.42-5.42L6.17 5.17A8.93 8.93 0 0 0 3 12a9 9 0 0 0 18 0c0-2.74-1.23-5.18-3.17-6.83z"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M7 11v2h10v-2H7zm5-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M13 7h-2v4H7v2h4v4h2v-4h4v-2h-4V7zm-1-5a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 0 0-6 0zm-4-4l2 2a7.07 7.07 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></symbol>
+  <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 0 0-6 0zm-4-4l2 2a7.07 7.07 0 0 1 10 0l2-2C15.14 9.14 8.87 9.14 5 13z" opacity=".35"/><path d="M3.3 2.3l18.4 18.4-1.4 1.4L1.9 3.7z"/></symbol>
+  <symbol id="i-heater" viewBox="0 0 24 24"><path d="M4 4h2v14H4zm4 0h2v14H8zm4 0h2v14h-2zm4 0h2v14h-2zM3 19h18v2H3z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></symbol>
+  <symbol id="i-luggage" viewBox="0 0 24 24"><path d="M17 6h-2V3c0-.55-.45-1-1-1h-4c-.55 0-1 .45-1 1v3H7c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2 0 .55.45 1 1 1s1-.45 1-1h6c0 .55.45 1 1 1s1-.45 1-1c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zM9.5 18H8V9h1.5v9zm3.25 0h-1.5V9h1.5v9zm.75-12h-3V3.5h3V6zM16 18h-1.5V9H16v9z"/></symbol>
+  <symbol id="i-frost" viewBox="0 0 24 24"><path d="M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></symbol>
+</svg>
+
+<header>
+  <button class="icon-button" id="back" hidden title="Retour au tableau de bord" aria-label="Retour"><svg class="icon"><use href="#i-back"/></svg></button>
+  <div class="titles">
+    <h1 id="title">Warm Control</h1>
+    <div class="sub" id="subtitle" hidden></div>
+  </div>
+  <button class="icon-button" id="rename" hidden title="Renommer" aria-label="Renommer"><svg class="icon"><use href="#i-edit"/></svg></button>
+  <button class="icon-button" id="vac-open" title="Absence / vacances" aria-label="Absence"><svg class="icon"><use href="#i-luggage"/></svg></button>
+  <span class="live" id="live">Connexion…</span>
+</header>
+
+<main id="dashboard">
+  <div class="card banner" id="banner" role="button" tabindex="0" hidden>
+    <svg class="icon"><use href="#i-luggage"/></svg>
+    <div class="text"><div id="banner-title"></div><small id="banner-sub"></small></div>
+    <button class="text-button" id="banner-back" hidden>Je rentre maintenant</button>
+    <button class="text-button" id="banner-forget" hidden title="Ne plus attendre ces radiateurs">Oublier</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>
+    <svg class="icon"><use href="#i-heater"/></svg>
+    <p>Aucun radiateur découvert pour l'instant.</p>
+    <p>Ils apparaissent ici dès qu'ils publient sur MQTT : connexion au broker, nouvelle mesure, réponse à l'appli.</p>
+  </div>
+</main>
+
+<main id="page" hidden>
+  <div class="detail">
+    <div class="controls">
+      <section class="card measure">
+        <div class="value" id="d-measure">-- °C</div>
+        <div class="line">
+          <span class="badge" id="d-heat"><svg class="icon"><use href="#i-fire"/></svg><span></span></span>
+          <span id="d-active"></span>
+        </div>
+      </section>
+      <section class="card row" id="d-normal">
+        <svg class="icon icon-lead"><use href="#i-sun"/></svg>
+        <div class="label">Consigne normale<small></small></div>
+        <div class="stepper">
+          <button class="icon-button" data-eco="0" data-delta="-0.25" aria-label="Baisser la consigne normale"><svg class="icon"><use href="#i-minus"/></svg></button>
+          <output></output>
+          <button class="icon-button" data-eco="0" data-delta="0.25" aria-label="Monter la consigne normale"><svg class="icon"><use href="#i-plus"/></svg></button>
+        </div>
+      </section>
+      <section class="card row" id="d-eco-order">
+        <svg class="icon icon-lead"><use href="#i-eco"/></svg>
+        <div class="label">Consigne éco<small></small></div>
+        <div class="stepper">
+          <button class="icon-button" data-eco="1" data-delta="-0.25" aria-label="Baisser la consigne éco"><svg class="icon"><use href="#i-minus"/></svg></button>
+          <output></output>
+          <button class="icon-button" data-eco="1" data-delta="0.25" aria-label="Monter la consigne éco"><svg class="icon"><use href="#i-plus"/></svg></button>
+        </div>
+      </section>
+      <section class="card row">
+        <svg class="icon icon-lead"><use href="#i-eco"/></svg>
+        <div class="label">Mode éco<small id="d-eco-text"></small></div>
+        <button class="switch" id="d-eco" role="switch" aria-checked="false" aria-label="Mode éco"></button>
+      </section>
+      <button class="power" id="d-power"><svg class="icon"><use href="#i-power"/></svg><span></span></button>
+      <section class="card" id="d-program">
+        <div class="program-head">
+          <svg class="icon icon-lead"><use href="#i-clock"/></svg>
+          <div class="label">Programme de la semaine<small id="p-state"></small></div>
+          <button class="switch" id="p-enabled" role="switch" aria-checked="false" aria-label="Programme actif"></button>
+        </div>
+        <div id="p-week"></div>
+        <div class="program-foot">
+          <span class="plan-line" id="p-next"></span>
+          <button class="text-button" id="p-resume" hidden>Reprendre</button>
+          <button class="text-button" id="p-edit"><svg class="icon"><use href="#i-edit"/></svg>Modifier</button>
+        </div>
+      </section>
+      <div class="footer"><div id="d-info"></div><div class="message" id="d-message"></div></div>
+    </div>
+
+    <section class="card history">
+      <div class="history-head">
+        <h2>Historique</h2>
+        <div class="range" id="range" role="group" aria-label="Période">
+          <button data-hours="6">6 h</button><button data-hours="24">24 h</button><button data-hours="168">7 j</button><button data-hours="720">30 j</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="key-line" style="background:var(--series-1)"></i>Mesure</span>
+        <span><i class="key-line" style="background:var(--series-2)"></i>Consigne active</span>
+        <span><i class="key-box" style="background:var(--heat)"></i>Chauffe (taux sur 5 min)</span>
+        <span><i class="key-box" style="background:var(--green)"></i>Mode éco</span>
+        <span><i class="key-box" style="background:var(--off)"></i>Éteint</span>
+      </div>
+      <div class="chart" id="chart">
+        <canvas id="canvas" role="img" aria-label="Courbes de mesure et de consigne"></canvas>
+        <div class="nodata" id="nodata" hidden>Pas encore d'historique sur cette période</div>
+        <div class="tooltip" id="tooltip" hidden></div>
+      </div>
+      <details class="data" id="data">
+        <summary>Voir les données (changements d'état)</summary>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Mesure</th><th>Consigne normale</th><th>Consigne éco</th><th>Mode</th><th>Marche</th></tr></thead><tbody id="rows"></tbody></table></div>
+      </details>
+    </section>
+  </div>
+</main>
+
+<main id="editor" hidden>
+  <div class="stack">
+    <p class="hint">Plages en <strong>mode éco</strong> ; en dehors, mode normal. Une plage peut passer minuit (22:00 → 06:30).
+      Seul le mode éco est programmé : les consignes et la marche/arrêt restent manuelles.
+      Un changement fait à la main (radiateur, appli, ici) dure jusqu'à la bascule suivante.</p>
+    <p class="hint" id="e-off" hidden>Ce programme est désactivé : il le restera après l'enregistrement (interrupteur de la carte « Programme » pour le réactiver).</p>
+    <div class="stack" id="e-days"></div>
+    <section class="card form">
+      <div class="field">
+        <span class="flabel">Appliquer aussi ce programme à</span>
+        <div class="chips" id="e-targets"></div>
+      </div>
+    </section>
+    <div class="actions">
+      <button class="text-button" id="e-cancel">Annuler</button>
+      <button class="filled" id="e-save">Enregistrer</button>
+    </div>
+  </div>
+</main>
+
+<main id="vacation" hidden>
+  <div class="stack">
+    <section class="card vac-status" id="v-status" hidden>
+      <svg class="icon"><use href="#i-luggage"/></svg>
+      <div class="text"><div id="v-status-title"></div><small id="v-status-sub"></small></div>
+      <button class="filled" id="v-back" hidden>Je rentre maintenant</button>
+    </section>
+    <section class="card form">
+      <div class="field">
+        <span class="flabel">Départ</span>
+        <div class="inline">
+          <div class="range" id="v-when" role="group" aria-label="Départ"><button data-now="1">Maintenant</button><button data-now="0">Plus tard</button></div>
+          <input type="datetime-local" id="v-start" aria-label="Date et heure du départ">
+        </div>
+      </div>
+      <div class="field">
+        <label class="flabel" for="v-end">Retour</label>
+        <input type="datetime-local" id="v-end">
+      </div>
+      <div class="field">
+        <span class="flabel">Relance en éco avant le retour</span>
+        <div class="range" id="v-preheat" role="group" aria-label="Préchauffage">
+          <button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24">24 h</button><button data-h="36">36 h</button>
+        </div>
+        <small>Les pièces froides mettent longtemps à remonter : le salon peut demander plus de 12 h par grand froid.</small>
+      </div>
+      <div class="field">
+        <span class="flabel">Pendant l'absence</span>
+        <div class="inline">
+          <div class="range" id="v-mode" role="group" aria-label="Pendant l'absence"><button data-mode="frost">Hors-gel</button><button data-mode="off">Arrêt complet</button></div>
+          <div class="stepper" id="v-frost">
+            <button class="icon-button" data-delta="-0.5" aria-label="Baisser le hors-gel"><svg class="icon"><use href="#i-minus"/></svg></button>
+            <output></output>
+            <button class="icon-button" data-delta="0.5" aria-label="Monter le hors-gel"><svg class="icon"><use href="#i-plus"/></svg></button>
+          </div>
+        </div>
+        <small id="v-mode-text"></small>
+      </div>
+      <div class="field">
+        <span class="flabel">Radiateurs</span>
+        <div class="chips" id="v-sources"></div>
+      </div>
+      <p class="summary" id="v-summary"></p>
+      <div class="actions" style="align-self: stretch">
+        <button class="text-button danger" id="v-cancel" hidden>Annuler l'absence</button>
+        <button class="filled" id="v-save">Programmer l'absence</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+"use strict";
+const ORDER_MIN = 5, ORDER_MAX = 45, ORDER_STEP = 0.25;
+const SEND_DELAY_MS = 600, PENDING_TIMEOUT_MS = 5000;
+const SPARK_HOURS = 24;
+const TRACKED = ["measure", "order", "order_eco", "eco", "power", "error"];
+
+const DAY_MIN = 1440;
+const DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+const DAYS_SHORT = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+const devices = new Map();   // source -> view from the server
+const histories = new Map(); // `${source}|${hours}` -> history
+const pending = new Map();   // source -> {order, order_eco, timer, timeout}
+let current = null;          // source of the open radiator page
+let screen = "dashboard";    // dashboard | page | editor | vacation
+let plan = null;             // schedules, vacation and limits from the server (/api/plan)
+let editing = null;          // source whose schedule is edited
+let draft = null;            // schedule being edited: {days, targets, copyFrom, copyDays, dirty}
+let vacForm = null;          // vacation form being filled
+let hours = 24;
+try { hours = Number(localStorage.getItem("warm.hours")) || 24; } catch (e) {}
+
+const $ = (id) => document.getElementById(id);
+const fmt1 = (v) => v.toLocaleString("fr-FR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const fmt2 = (v) => v.toLocaleString("fr-FR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const isNum = (v) => typeof v === "number" && Number.isFinite(v);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function icon(id) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", "#" + id);
+  svg.append(use);
+  return svg;
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => { t.hidden = true; }, 4000);
+}
+
+function ago(ts) {
+  if (!ts) return "jamais";
+  const s = Date.now() / 1000 - ts;
+  if (s < 90) return "à l'instant";
+  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
+  if (s < 172800) return `il y a ${Math.round(s / 3600)} h`;
+  return `il y a ${Math.round(s / 86400)} j`;
+}
+
+/* ---------- Server link ---------- */
+
+function connect() {
+  const events = new EventSource("/api/events");
+  events.addEventListener("devices", (e) => {
+    $("live").className = "live on";
+    $("live").textContent = "En direct";
+    devices.clear();
+    for (const view of JSON.parse(e.data)) devices.set(view.source, view);
+    // The first snapshot tells whether the address points to a radiator
+    if (connect.routed) render(); else { connect.routed = true; route(); }
+  });
+  events.addEventListener("plan", (e) => setPlan(JSON.parse(e.data)));
+  events.onmessage = (e) => {
+    const view = JSON.parse(e.data);
+    devices.set(view.source, view);
+    appendLive(view);
+    settlePending(view);
+    render();
+  };
+  events.onerror = () => {
+    $("live").className = "live";
+    $("live").textContent = "Reconnexion…";
+  };
+}
+
+async function post(path, body) {
+  try {
+    const response = await fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    return data;
+  } catch (e) {
+    toast(`Refusé : ${e.message}`);
+    return null;
+  }
+}
+
+const command = (source, body) => post("/api/command", {source, ...body});
+
+async function loadHistory(source, h) {
+  const response = await fetch(`/api/history?source=${encodeURIComponent(source)}&hours=${h}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  const rows = data.rows.map((r) => Object.fromEntries(data.columns.map((c, i) => [c, r[i]])));
+  const history = {start: data.start, end: data.end, rows, heat: data.heat, bucket: data.heat_bucket, loaded: Date.now()};
+  histories.set(`${source}|${h}`, history);
+  return history;
+}
+
+// Live points between two history loads
+function appendLive(view) {
+  const now = Date.now() / 1000;
+  const row = {ts: now};
+  for (const key of TRACKED) {
+    const v = view.state[key];
+    row[key] = !view.online ? null : typeof v === "boolean" ? Number(v) : isNum(v) ? v : null;
+  }
+  for (const [key, history] of histories) {
+    if (!key.startsWith(view.source + "|")) continue;
+    const last = history.rows[history.rows.length - 1];
+    if (!last || TRACKED.some((k) => last[k] !== row[k])) history.rows.push(row);
+    history.end = now;
+  }
+}
+
+/* ---------- Dashboard ---------- */
+
+function cardState(view) {
+  const s = view.state;
+  const known = isNum(s.measure) && view.online;
+  return {
+    temp: s.error ? "Capteur HS" : isNum(s.measure) ? `${fmt1(s.measure)} °C` : "-- °C",
+    unknown: !known || s.error === true,
+  };
+}
+
+function render() {
+  if (screen === "page") renderPage();
+  else if (screen === "dashboard") renderDashboard();
+  else if (screen === "vacation") renderVacationStatus();
+  // editor: the draft is not redrawn under the fingers
+}
+
+function renderDashboard() {
+  renderBanner();
+  const grid = $("grid");
+  const list = [...devices.values()];
+  $("empty").hidden = list.length > 0;
+  const cards = new Map([...grid.children].map((c) => [c.dataset.source, c]));
+  list.forEach((view, index) => {
+    let card = cards.get(view.source);
+    if (!card) {
+      card = el("button", "card radiator");
+      card.dataset.source = view.source;
+      card.addEventListener("click", () => { location.hash = "#/" + encodeURIComponent(view.source); });
+      card.append(el("div", "top"), el("div", "temp"), el("div", "badges"), el("div", "plan-line"), document.createElement("canvas"));
+    }
+    cards.delete(view.source);
+    if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
+    const [top, temp, badges, line, canvas] = card.children;
+    fillPlanLine(line, view);
+    const s = view.state;
+    top.replaceChildren(el("span", "name", view.label));
+    const wifi = el("span", "wifi" + (view.online ? " on" : ""));
+    wifi.title = view.online ? "Joignable par MQTT" : `Injoignable (dernier message ${ago(view.last_seen)})`;
+    wifi.append(icon(view.online ? "i-wifi" : "i-wifi-off"));
+    top.append(wifi);
+    const cs = cardState(view);
+    temp.textContent = cs.temp;
+    temp.className = "temp" + (cs.unknown ? " unknown" : "");
+    badges.replaceChildren();
+    if (!view.online) {
+      badges.append(el("span", "badge", `Hors ligne · ${ago(view.last_seen)}`));
+    } else if (s.power === false) {
+      const b = el("span", "badge"); b.append(icon("i-power"), el("span", "", "Éteint")); badges.append(b);
+    } else {
+      const eco = el("span", "badge" + (s.eco ? " eco" : ""));
+      eco.append(icon(s.eco ? "i-eco" : "i-sun"), el("span", "", s.eco ? "Mode éco" : "Mode normal"));
+      const heat = el("span", "badge" + (s.heat ? " heat" : ""));
+      heat.append(icon("i-fire"), el("span", "", s.heat ? "Chauffe" : s.heat === false ? "Chauffe coupée" : "Chauffe —"));
+      badges.append(eco, heat);
+    }
+    card.setAttribute("aria-label", `${view.label}, ${cs.temp}`);
+    drawSpark(canvas, view.source);
+  });
+  for (const card of cards.values()) card.remove();
+}
+
+function drawSpark(canvas, source) {
+  const key = `${source}|${SPARK_HOURS}`;
+  const history = histories.get(key);
+  if (!history || Date.now() - history.loaded > 600000) {
+    if (!drawSpark.loading.has(key)) {
+      drawSpark.loading.add(key);
+      loadHistory(source, SPARK_HOURS).then(() => { if (screen === "dashboard") renderDashboard(); })
+        .catch(() => {}).finally(() => drawSpark.loading.delete(key));
+    }
+    if (!history) return;
+  }
+  const ctx = setupCanvas(canvas);
+  if (!ctx) return;
+  const {w, h} = ctx;
+  const t1 = Date.now() / 1000, t0 = t1 - SPARK_HOURS * 3600;
+  const values = history.rows.filter((r) => isNum(r.measure) && r.error !== 1).map((r) => r.measure);
+  if (!values.length) return;
+  let lo = Math.min(...values), hi = Math.max(...values);
+  if (hi - lo < 1) { const mid = (hi + lo) / 2; lo = mid - 0.5; hi = mid + 0.5; }
+  const x = (t) => (t - t0) / (t1 - t0) * w;
+  const y = (v) => 2 + (hi - v) / (hi - lo) * (h - 4);
+  ctx.c.strokeStyle = css("--series-1");
+  ctx.c.lineWidth = 1.5;
+  ctx.c.lineJoin = "round";
+  stepPath(ctx.c, history.rows, (r) => r.error === 1 ? null : r.measure, x, y, t1);
+}
+drawSpark.loading = new Set();
+
+/* ---------- Radiator page ---------- */
+
+function activeOrder(row) {
+  if (row.eco === 1 || row.eco === true) return isNum(row.order_eco) ? row.order_eco : null;
+  if (row.eco === 0 || row.eco === false) return isNum(row.order) ? row.order : null;
+  return null;
+}
+
+function orders(view) {
+  const p = pending.get(view.source);
+  return p ? {order: p.order, order_eco: p.order_eco, pending: true}
+           : {order: view.state.order, order_eco: view.state.order_eco, pending: false};
+}
+
+function renderPage() {
+  const view = devices.get(current);
+  const s = view.state;
+  const ready = view.online && isNum(s.order) && isNum(s.order_eco);
+  $("title").textContent = view.label;
+  $("subtitle").textContent = `${view.source}${view.name ? " · " + view.name : ""}`;
+  document.title = `${view.label} · Warm Control`;
+
+  const m = $("d-measure");
+  m.textContent = s.error ? "Capteur en erreur" : isNum(s.measure) ? `${fmt1(s.measure)} °C` : "-- °C";
+  m.className = "value" + (!view.online || !isNum(s.measure) ? " unknown" : "");
+  const heat = $("d-heat");
+  heat.className = "badge" + (s.heat ? " heat" : "");
+  heat.lastElementChild.textContent = !view.online ? "Hors ligne" : s.heat ? "Chauffe en cours" : s.heat === false ? "Chauffe coupée" : "Chauffe —";
+  const active = activeOrder(s);
+  $("d-active").textContent = isNum(active) ? `Consigne ${fmt2(active)} °C` : "";
+
+  const o = orders(view);
+  for (const [id, value, isActive] of [["d-normal", o.order, s.eco === false], ["d-eco-order", o.order_eco, s.eco === true]]) {
+    const row = $(id);
+    row.classList.toggle("active", isActive);
+    row.querySelector("small").textContent = isActive ? "active" : "";
+    const out = row.querySelector("output");
+    out.textContent = isNum(value) ? `${fmt2(value)} °C` : "--";
+    out.classList.toggle("pending", o.pending);
+    row.querySelectorAll("button").forEach((b) => { b.disabled = !ready; });
+  }
+  const eco = $("d-eco");
+  eco.setAttribute("aria-checked", String(s.eco === true));
+  eco.disabled = !ready;
+  $("d-eco-text").textContent = s.eco ? "Régulation sur la consigne éco" : "Régulation sur la consigne normale";
+  const power = $("d-power");
+  power.disabled = !view.online || typeof s.power !== "boolean";
+  power.classList.toggle("on", s.power === false);
+  power.lastElementChild.textContent = s.power === false ? "Allumer le radiateur" : "Éteindre le radiateur";
+
+  const info = [];
+  info.push(view.online ? "Joignable par MQTT" : `Hors ligne · dernier message ${ago(view.last_seen)}`);
+  if (s.version) info.push(`Firmware ${s.version}`);
+  if (s.ip) info.push(`IP ${s.ip}`);
+  $("d-info").textContent = info.join("  ·  ");
+  $("d-message").textContent = view.message ? (view.ok ? view.message : `Refusé : ${view.message}`) : "";
+
+  renderProgram(view);
+  drawHistory();
+}
+
+function stepOrder(eco, delta) {
+  const view = devices.get(current);
+  const source = current;
+  const o = orders(view);
+  let order = o.order, orderEco = o.order_eco;
+  if (eco) orderEco = Math.min(Math.max(orderEco + delta, ORDER_MIN), order);
+  else { order = Math.min(Math.max(order + delta, ORDER_MIN), ORDER_MAX); orderEco = Math.min(orderEco, order); }
+  const p = pending.get(source) || {};
+  clearTimeout(p.timer); clearTimeout(p.timeout);
+  // Close presses grouped in a single command, as in the app
+  const timer = setTimeout(async () => {
+    await command(source, {command: "orders", order, order_eco: orderEco});
+    const q = pending.get(source);
+    if (q) q.timeout = setTimeout(() => { pending.delete(source); render(); }, PENDING_TIMEOUT_MS);
+  }, SEND_DELAY_MS);
+  pending.set(source, {order, order_eco: orderEco, timer});
+  render();
+}
+
+function settlePending(view) {
+  const p = pending.get(view.source);
+  if (p && p.timeout && view.state.order === p.order && view.state.order_eco === p.order_eco) {
+    clearTimeout(p.timeout);
+    pending.delete(view.source);
+  }
+}
+
+/* ---------- History chart ---------- */
+
+function setupCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * ratio);
+  canvas.height = Math.round(rect.height * ratio);
+  const c = canvas.getContext("2d");
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, rect.width, rect.height);
+  return {c, w: rect.width, h: rect.height};
+}
+
+// Step-after line: each value holds until the next change; null breaks the line
+function stepPath(c, rows, value, x, y, tEnd) {
+  c.beginPath();
+  let open = false;
+  rows.forEach((r, i) => {
+    const v = value(r);
+    const next = i + 1 < rows.length ? rows[i + 1].ts : tEnd;
+    if (!isNum(v)) { open = false; return; }
+    if (open) c.lineTo(x(r.ts), y(v)); else c.moveTo(x(r.ts), y(v));
+    c.lineTo(x(next), y(v));
+    open = true;
+  });
+  c.stroke();
+}
+
+function niceStep(span, count) {
+  const raw = span / count;
+  for (const s of [0.25, 0.5, 1, 2, 5, 10]) if (s >= raw) return s;
+  return 10;
+}
+
+function timeTicks(t0, t1, width) {
+  const steps = [1, 2, 3, 6, 12, 24, 48, 72, 168].map((h) => h * 3600);
+  const step = steps.find((s) => (t1 - t0) / s <= width / 80) || steps[steps.length - 1];
+  const d = new Date(t0 * 1000);
+  d.setMinutes(0, 0, 0);
+  if (step >= 86400) d.setHours(0);
+  const ticks = [];
+  while (d.getTime() / 1000 <= t1) {
+    const t = d.getTime() / 1000;
+    const aligned = step >= 86400 ? d.getHours() === 0 && Math.round((t - new Date(2024, 0, 1).getTime() / 1000) / 86400) % (step / 86400) === 0
+                                  : d.getHours() % (step / 3600) === 0;
+    if (t >= t0 && aligned) ticks.push({t, day: d.getHours() === 0});
+    d.setHours(d.getHours() + 1);
+  }
+  return {ticks, step};
+}
+
+const fmtTime = new Intl.DateTimeFormat("fr-FR", {hour: "2-digit", minute: "2-digit"});
+const fmtDay = new Intl.DateTimeFormat("fr-FR", {weekday: "short", day: "numeric"});
+const fmtFull = new Intl.DateTimeFormat("fr-FR", {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"});
+
+const chart = {history: null, geometry: null, hoverX: null};
+
+function rowAt(rows, t) {
+  let lo = 0, hi = rows.length - 1, found = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (rows[mid].ts <= t) { found = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return found >= 0 ? rows[found] : null;
+}
+
+function heatAt(history, t) {
+  for (const [ts, duty] of history.heat) if (ts <= t && t < ts + history.bucket) return duty;
+  return 0;
+}
+
+async function openHistory(force) {
+  const source = current;
+  const key = `${source}|${hours}`;
+  let history = histories.get(key);
+  if (force || !history || Date.now() - history.loaded > 300000) {
+    $("chart").classList.add("loading");
+    try { history = await loadHistory(source, hours); }
+    catch (e) { toast(`Historique indisponible : ${e.message}`); }
+    $("chart").classList.remove("loading");
+  }
+  if (current === source) { renderTable(history); drawHistory(); }
+}
+
+function drawHistory() {
+  if (!current) return;
+  const history = histories.get(`${current}|${hours}`);
+  chart.history = history;
+  const ctx = setupCanvas($("canvas"));
+  if (!ctx || !history) return;
+  const {c, w, h} = ctx;
+  const t1 = Date.now() / 1000, t0 = t1 - hours * 3600;
+  const M = {l: 58, r: 12, t: 10};
+  const trackH = 14, trackGap = 6, tracks = ["Chauffe", "Éco", "Éteint"];
+  const axisH = 22;
+  const tracksTop = h - axisH - tracks.length * (trackH + trackGap) + trackGap;
+  const plotB = tracksTop - 16;
+  const x = (t) => M.l + (t - t0) / (t1 - t0) * (w - M.l - M.r);
+  const rows = history.rows;
+
+  // Y domain: measures and active orders in the window
+  const values = [];
+  rows.forEach((r, i) => {
+    const end = i + 1 < rows.length ? rows[i + 1].ts : t1;
+    if (end < t0) return;
+    if (isNum(r.measure) && r.error !== 1) values.push(r.measure);
+    const a = activeOrder(r);
+    if (isNum(a)) values.push(a);
+  });
+  $("nodata").hidden = values.length > 0;
+  let lo = values.length ? Math.min(...values) : 15, hi = values.length ? Math.max(...values) : 22;
+  if (hi - lo < 2) { const mid = (lo + hi) / 2; lo = mid - 1; hi = mid + 1; }
+  const step = niceStep(hi - lo, Math.max(2, Math.floor((plotB - M.t) / 45)));
+  // Margin so that a curve never runs along the plot edge
+  lo = Math.floor((lo - step / 4) / step) * step; hi = Math.ceil((hi + step / 4) / step) * step;
+  const y = (v) => M.t + (hi - v) / (hi - lo) * (plotB - M.t);
+  chart.geometry = {x, y, t0, t1, M, w, plotB, tracksTop, trackH, trackGap, tracks, h};
+
+  c.font = "11px Roboto, system-ui, sans-serif";
+  c.textBaseline = "middle";
+  // Grid & Y axis
+  c.strokeStyle = css("--grid");
+  c.fillStyle = css("--muted");
+  c.lineWidth = 1;
+  c.textAlign = "right";
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    const yy = Math.round(y(v)) + 0.5;
+    c.beginPath(); c.moveTo(M.l, yy); c.lineTo(w - M.r, yy); c.stroke();
+    c.fillText(`${v.toLocaleString("fr-FR", {maximumFractionDigits: 2})} °C`, M.l - 8, yy);
+  }
+  // X axis
+  const {ticks, step: tStep} = timeTicks(t0, t1, w - M.l - M.r);
+  c.textAlign = "center";
+  for (const tick of ticks) {
+    const xx = Math.round(x(tick.t)) + 0.5;
+    c.beginPath(); c.moveTo(xx, M.t); c.lineTo(xx, plotB); c.stroke();
+    const label = tStep >= 86400 || tick.day ? fmtDay.format(tick.t * 1000) : fmtTime.format(tick.t * 1000);
+    c.fillText(label, Math.min(Math.max(xx, M.l + 16), w - M.r - 16), h - axisH / 2);
+  }
+  // Tracks: heat duty, eco mode, power off
+  c.textAlign = "right";
+  tracks.forEach((label, k) => {
+    const top = tracksTop + k * (trackH + trackGap);
+    c.fillStyle = css("--track");
+    roundRect(c, M.l, top, w - M.l - M.r, trackH, 3); c.fill();
+    c.fillStyle = css("--muted");
+    c.fillText(label, M.l - 8, top + trackH / 2);
+  });
+  c.save();
+  c.beginPath(); c.rect(M.l, 0, w - M.l - M.r, h); c.clip();
+  c.fillStyle = css("--heat");
+  for (const [ts, duty] of history.heat) {
+    const x0 = x(ts), x1 = x(ts + history.bucket);
+    if (x1 < M.l) continue;
+    const bh = Math.max(2, duty * trackH);
+    c.fillRect(x0, tracksTop + trackH - bh, Math.max(1, x1 - x0 - (x1 - x0 > 4 ? 1 : 0)), bh);
+  }
+  const spans = (test, color, k) => {
+    c.fillStyle = color;
+    const top = tracksTop + k * (trackH + trackGap);
+    let from = null; // Contiguous rows merged: no seams between them
+    rows.forEach((r, i) => {
+      if (test(r) && from === null) from = r.ts;
+      const last = i + 1 === rows.length;
+      if (from !== null && (last || !test(rows[i + 1]))) {
+        const x0 = x(from), x1 = x(last ? t1 : rows[i + 1].ts);
+        c.fillRect(x0, top, Math.max(1, x1 - x0), trackH);
+        from = null;
+      }
+    });
+  };
+  spans((r) => r.eco === 1, css("--green"), 1);
+  spans((r) => r.power === 0, css("--off"), 2);
+  // Curves
+  c.beginPath(); c.rect(M.l, M.t - 2, w - M.l - M.r, plotB - M.t + 4); c.clip();
+  c.lineWidth = 2; c.lineJoin = "round"; c.lineCap = "round";
+  c.strokeStyle = css("--series-2");
+  stepPath(c, rows, activeOrder, x, y, t1);
+  c.strokeStyle = css("--series-1");
+  stepPath(c, rows, (r) => r.error === 1 ? null : r.measure, x, y, t1);
+  c.restore();
+
+  if (chart.hoverX !== null) drawHover(c);
+}
+
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+function drawHover(c) {
+  const g = chart.geometry, history = chart.history;
+  const tip = $("tooltip");
+  if (!g || !history || chart.hoverX < g.M.l || chart.hoverX > g.w - g.M.r) { tip.hidden = true; return; }
+  const t = g.t0 + (chart.hoverX - g.M.l) / (g.w - g.M.l - g.M.r) * (g.t1 - g.t0);
+  const r = rowAt(history.rows, t);
+  const xx = Math.round(chart.hoverX) + 0.5;
+  c.strokeStyle = css("--muted"); c.lineWidth = 1;
+  c.beginPath(); c.moveTo(xx, g.M.t); c.lineTo(xx, g.tracksTop + g.tracks.length * (g.trackH + g.trackGap) - g.trackGap); c.stroke();
+  const dot = (v, color) => {
+    if (!isNum(v)) return;
+    c.beginPath(); c.arc(xx, g.y(v), 4, 0, Math.PI * 2);
+    c.fillStyle = color; c.fill();
+    c.lineWidth = 2; c.strokeStyle = css("--surface"); c.stroke();
+  };
+  const measure = r && r.error !== 1 ? r.measure : null;
+  const order = r ? activeOrder(r) : null;
+  dot(order, css("--series-2"));
+  dot(measure, css("--series-1"));
+
+  tip.replaceChildren(el("div", "when", fmtFull.format(t * 1000)));
+  const line = (value, label, color) => {
+    const row = el("div", "tip-row");
+    if (color) { const k = el("i", "key-line"); k.style.background = color; row.append(k); }
+    row.append(el("strong", "", value), el("span", "", label));
+    tip.append(row);
+  };
+  if (!r || (r.measure === null && r.order === null && r.power === null)) {
+    line("—", "état inconnu (hors ligne)");
+  } else {
+    line(r.error === 1 ? "HS" : isNum(measure) ? `${fmt1(measure)} °C` : "—", r.error === 1 ? "capteur en erreur" : "mesure", css("--series-1"));
+    line(isNum(order) ? `${fmt2(order)} °C` : "—", r.eco === 1 ? "consigne éco" : "consigne normale", css("--series-2"));
+    if (r.power === 0) line("Éteint", "");
+    else line(`${Math.round(heatAt(history, t) * 100)} %`, "de chauffe sur 5 min");
+  }
+  tip.hidden = false;
+  const box = $("chart").getBoundingClientRect();
+  const left = chart.hoverX + 14 + tip.offsetWidth > box.width ? chart.hoverX - 14 - tip.offsetWidth : chart.hoverX + 14;
+  tip.style.left = `${Math.max(0, left)}px`;
+  tip.style.top = `${g.M.t}px`;
+}
+
+function renderTable(history) {
+  const body = $("rows");
+  body.replaceChildren();
+  if (!history) return;
+  const cell = (v) => el("td", "", v);
+  for (const r of history.rows.slice(-300).reverse()) {
+    const tr = document.createElement("tr");
+    const unknown = r.measure === null && r.order === null && r.power === null;
+    tr.append(
+      cell(fmtFull.format(r.ts * 1000)),
+      cell(unknown ? "hors ligne" : r.error === 1 ? "HS" : isNum(r.measure) ? `${fmt1(r.measure)} °C` : "—"),
+      cell(isNum(r.order) ? `${fmt2(r.order)} °C` : "—"),
+      cell(isNum(r.order_eco) ? `${fmt2(r.order_eco)} °C` : "—"),
+      cell(r.eco === 1 ? "éco" : r.eco === 0 ? "normal" : "—"),
+      cell(r.power === 1 ? "allumé" : r.power === 0 ? "éteint" : "—"));
+    body.append(tr);
+  }
+}
+
+/* ---------- Schedule & vacation ---------- */
+
+const fmtWeekday = new Intl.DateTimeFormat("fr-FR", {weekday: "short"});
+const fmtDayMonth = new Intl.DateTimeFormat("fr-FR", {weekday: "short", day: "numeric", month: "short"});
+const pad2 = (n) => String(n).padStart(2, "0");
+const hhmm = (m) => `${pad2(Math.floor(m / 60) % 24)}:${pad2(m % 60)}`;
+const parseHM = (text) => { const m = /^(\d{1,2}):(\d{2})/.exec(text || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+const emptyDays = () => Array.from({length: 7}, () => []);
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const toInput = (ts) => { if (!ts) return ""; const d = new Date(ts * 1000); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fromInput = (text) => { const t = text ? new Date(text).getTime() / 1000 : NaN; return Number.isFinite(t) ? t : null; };
+const inProgress = (v) => !!v && (v.phase === "away" || v.phase === "preheat");
+// Vacation the form is built for: none (new one), planned or in progress (a returned one is over)
+const vacKind = (v) => !v || v.phase === "back" ? "new" : inProgress(v) ? "started" : "planned";
+const currentVacation = () => plan && plan.vacation && plan.vacation.phase !== "back" ? plan.vacation : null;
+// Radiators still to restore after a vacation, offline (the others are restored at once)
+const waitingRestores = () => ((plan && plan.restores) || []).filter((s) => devices.get(s)?.online === false).map((s) => devices.get(s)?.label || s);
+const isTest = (source) => /test/i.test(source) || /test/i.test(devices.get(source)?.label || "");
+
+function setPlan(data) {
+  plan = data;
+  if (screen === "vacation" && vacForm && (!vacForm.dirty || vacForm.kind !== vacKind(plan.vacation))) openVacation();
+  else if (screen === "editor" && draft && !draft.dirty) openEditor();
+  else render();
+}
+
+// "à 22:00", "demain à 06:30", "lun. à 06:30", "sam. 27 déc. à 18:00"
+function whenText(ts) {
+  const d = new Date(ts * 1000), now = new Date();
+  const time = `à ${fmtTime.format(d)}`;
+  if (d.toDateString() === now.toDateString()) return time;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  if (d.toDateString() === tomorrow.toDateString()) return `demain ${time}`;
+  if (ts > now / 1000 && ts - now / 1000 < 6 * 86400) return `${fmtWeekday.format(d)} ${time}`;
+  return `${fmtDayMonth.format(d)} ${time}`;
+}
+const longText = (ts) => `${fmtDayMonth.format(new Date(ts * 1000))} à ${fmtTime.format(new Date(ts * 1000))}`;
+
+function vacationModeText(v) {
+  return v.mode === "frost" ? `hors-gel ${fmt1(v.frost)} °C` : "radiateurs éteints";
+}
+
+// One line about the schedule / vacation of a radiator: {cls, icon, text} or null
+function planInfo(view) {
+  const p = view.plan || {}, v = plan && plan.vacation;
+  if (p.vacation === "away" && v) return {cls: "vacation", icon: v.mode === "frost" ? "i-frost" : "i-luggage", text: v.mode === "frost" ? `Hors-gel ${fmt1(v.frost)} °C` : "Absence : arrêt"};
+  if (p.vacation === "preheat" && v) return {cls: "vacation", icon: "i-luggage", text: `Relance · retour ${whenText(v.end)}`};
+  if (p.vacation === "restore") return {cls: "vacation", icon: "i-luggage", text: "À rétablir à son retour"};
+  if (!p.scheduled) return null;
+  if (p.pending) return {cls: "", icon: "i-clock", text: "Programmation en cours…"};
+  if (p.override) return {cls: "override", icon: "i-clock", text: p.next ? `Dérogation · reprise ${whenText(p.next[0])}` : "Dérogation au programme"};
+  if (p.next) return {cls: "", icon: "i-clock", text: `${p.next[1] ? "Éco" : "Normal"} ${whenText(p.next[0])}`};
+  return {cls: "", icon: "i-clock", text: p.eco ? "Programme : toujours éco" : "Programme : toujours normal"};
+}
+
+function fillPlanLine(node, view) {
+  const info = planInfo(view);
+  node.className = "plan-line" + (info && info.cls ? " " + info.cls : "");
+  node.replaceChildren();
+  if (info) node.append(icon(info.icon), el("span", "", info.text));
+}
+
+// Eco spans of each day [[start, end], ...] in minutes, ranges past midnight split on the next day
+function daySpans(days) {
+  const spans = emptyDays();
+  days.forEach((ranges, d) => ranges.forEach(([s, e]) => {
+    spans[d].push([s, Math.min(e, DAY_MIN)]);
+    if (e > DAY_MIN) spans[(d + 1) % 7].push([0, e - DAY_MIN]);
+  }));
+  return spans;
+}
+
+function bar(spans, nowMinute) {
+  const node = el("div", "bar");
+  for (const [s, e] of spans) {
+    const i = el("i");
+    i.style.left = `${s / DAY_MIN * 100}%`;
+    i.style.width = `${(e - s) / DAY_MIN * 100}%`;
+    node.append(i);
+  }
+  if (nowMinute !== null) {
+    const now = el("i", "now");
+    now.style.left = `${nowMinute / DAY_MIN * 100}%`;
+    node.append(now);
+  }
+  return node;
+}
+
+function weekBars(days) {
+  const wrap = el("div", "week");
+  const spans = daySpans(days);
+  const now = new Date(), today = (now.getDay() + 6) % 7;
+  for (let d = 0; d < 7; d++) {
+    const row = el("div", "day" + (d === today ? " today" : ""));
+    row.append(el("span", "", DAYS_SHORT[d]), bar(spans[d], d === today ? now.getHours() * 60 + now.getMinutes() : null));
+    wrap.append(row);
+  }
+  const scale = el("div", "scale");
+  for (const h of [0, 6, 12, 18, 24]) scale.append(el("span", "", `${h} h`));
+  const row = el("div", "day");
+  row.append(el("span"), scale);
+  wrap.append(row);
+  return wrap;
+}
+
+function renderProgram(view) {
+  const schedule = plan && plan.schedules[view.source];
+  const enabled = !!(schedule && schedule.enabled);
+  const p = view.plan || {};
+  $("p-enabled").setAttribute("aria-checked", String(enabled));
+  $("p-enabled").disabled = !plan;
+  $("p-state").textContent = !schedule ? "aucun programme : « Modifier » pour en créer un"
+    : enabled ? "actif : le mode éco suit les plages vertes" : "désactivé";
+  $("p-week").replaceChildren(weekBars(schedule ? schedule.days : emptyDays()));
+  $("p-week").style.opacity = enabled ? "1" : ".45";
+  fillPlanLine($("p-next"), view);
+  $("p-resume").hidden = !(p.override && enabled);
+}
+
+function renderBanner() {
+  const v = currentVacation(), banner = $("banner");
+  const waiting = waitingRestores();
+  banner.hidden = !v && !waiting.length;
+  $("banner-back").hidden = !inProgress(v);
+  $("banner-forget").hidden = !!v || !waiting.length;
+  if (banner.hidden) return;
+  let title, sub;
+  if (!v) {
+    title = "Retour d'absence : radiateurs à rétablir";
+    sub = `Dès qu'ils seront joignables : ${waiting.join(", ")}`;
+  } else if (v.phase === null) {
+    title = `Absence prévue : ${vacationModeText(v)}`;
+    sub = `Du ${longText(v.start)} au ${longText(v.end)}`;
+  } else if (v.phase === "away") {
+    title = `Absence en cours : ${vacationModeText(v)}`;
+    sub = `Relance en éco ${whenText(v.preheat_at)} · retour ${whenText(v.end)}`;
+  } else {
+    title = "Relance en cours : radiateurs en éco";
+    sub = `Retour ${whenText(v.end)}`;
+  }
+  $("banner-title").textContent = title;
+  $("banner-sub").textContent = sub;
+}
+
+async function forgetRestores() {
+  if (!confirm(`Ne plus attendre ${waitingRestores().join(", ")} ?\n\nÀ leur retour, ils resteront dans l'état de l'absence (hors-gel ou éteints) : à régler à la main.`)) return;
+  const updated = await post("/api/vacation", {action: "forget"});
+  if (updated) setPlan(updated);
+}
+
+async function backNow() {
+  if (!confirm("Rentrer maintenant ?\n\nLes radiateurs reprennent tout de suite : consignes d'avant le départ, puis leur programme ou leur mode d'avant le départ.")) return;
+  const updated = await post("/api/vacation", {action: "back"});
+  if (updated) { setPlan(updated); toast("Bon retour !"); }
+}
+
+/* Schedule editor */
+
+function openEditor() {
+  const schedule = plan && plan.schedules[editing];
+  draft = {days: clone(schedule ? schedule.days : emptyDays()), targets: new Set(), copyFrom: null, copyDays: new Set(), dirty: false};
+  $("e-off").hidden = !(schedule && !schedule.enabled && schedule.days.some((ranges) => ranges.length > 0));
+  renderEditor();
+}
+
+function renderEditor() {
+  const view = devices.get(editing);
+  $("title").textContent = `Programme · ${view.label}`;
+  $("subtitle").textContent = "Plages éco de la semaine";
+  document.title = `Programme ${view.label} · Warm Control`;
+  $("e-days").replaceChildren(...draft.days.map((_, d) => dayEditor(d)));
+  const targets = $("e-targets");
+  targets.replaceChildren();
+  for (const other of devices.values()) {
+    if (other.source === editing) continue;
+    const chip = el("button", "chip", other.label);
+    chip.setAttribute("aria-pressed", String(draft.targets.has(other.source)));
+    chip.addEventListener("click", () => {
+      if (draft.targets.has(other.source)) draft.targets.delete(other.source); else draft.targets.add(other.source);
+      draft.dirty = true;
+      chip.setAttribute("aria-pressed", String(draft.targets.has(other.source)));
+    });
+    targets.append(chip);
+  }
+  if (!targets.children.length) targets.append(el("span", "hint", "Aucun autre radiateur"));
+}
+
+function redrawDays() {
+  $("e-days").replaceChildren(...draft.days.map((_, d) => dayEditor(d)));
+}
+
+function refreshBars() {
+  const spans = daySpans(draft.days); // A range past midnight also draws on the next day
+  [...$("e-days").children].forEach((card, d) => card.querySelector(".bar").replaceWith(bar(spans[d], null)));
+}
+
+function dayEditor(d) {
+  const ranges = draft.days[d];
+  const card = el("section", "card day-edit");
+  const head = el("div", "day-head");
+  const copy = el("button", "text-button");
+  copy.append(icon("i-copy"), el("span", "", "Copier vers…"));
+  copy.addEventListener("click", () => {
+    draft.copyFrom = draft.copyFrom === d ? null : d;
+    draft.dirty = true;
+    draft.copyDays = new Set();
+    redrawDays();
+  });
+  head.append(el("strong", "", DAYS[d]), copy);
+  card.append(head, bar(daySpans(draft.days)[d], null));
+
+  ranges.forEach(([s, e], k) => {
+    const row = el("div", "range-row");
+    const start = document.createElement("input"), end = document.createElement("input");
+    for (const input of [start, end]) { input.type = "time"; input.step = 900; input.required = true; }
+    start.value = hhmm(s); end.value = hhmm(e % DAY_MIN);
+    start.setAttribute("aria-label", `${DAYS[d]} : début de la plage éco`);
+    end.setAttribute("aria-label", `${DAYS[d]} : fin de la plage éco`);
+    const nextDay = el("small", "", "(lendemain)");
+    nextDay.hidden = e <= DAY_MIN;
+    const change = () => {
+      const s2 = parseHM(start.value), e2 = parseHM(end.value);
+      if (s2 === null || e2 === null) return;
+      ranges[k] = [s2, e2 > s2 ? e2 : e2 + DAY_MIN]; // Same time: 24 h
+      nextDay.hidden = ranges[k][1] <= DAY_MIN;
+      draft.dirty = true;
+      refreshBars();
+    };
+    start.addEventListener("change", change);
+    end.addEventListener("change", change);
+    const remove = el("button", "icon-button");
+    remove.setAttribute("aria-label", "Supprimer la plage");
+    remove.title = "Supprimer la plage";
+    remove.append(icon("i-close"));
+    remove.addEventListener("click", () => { ranges.splice(k, 1); draft.dirty = true; redrawDays(); });
+    row.append(el("span", "", "Éco de"), start, el("span", "", "à"), end, nextDay, remove);
+    card.append(row);
+  });
+
+  const add = el("button", "text-button");
+  add.append(icon("i-add"), el("span", "", "Ajouter une plage éco"));
+  add.disabled = ranges.length >= ((plan && plan.limits.max_ranges) || 8);
+  add.addEventListener("click", () => {
+    const last = ranges[ranges.length - 1];
+    ranges.push(last ? [last[0], last[1]] : [22 * 60, DAY_MIN + 6 * 60 + 30]);
+    draft.dirty = true;
+    redrawDays();
+  });
+  const actions = el("div");
+  actions.append(add);
+  card.append(actions);
+
+  if (draft.copyFrom === d) {
+    const panel = el("div", "copy-panel");
+    panel.append(el("span", "hint", "Copier les plages de ce jour vers :"));
+    const chips = el("div", "chips");
+    const sync = () => chips.querySelectorAll("[data-day]").forEach((c) => c.setAttribute("aria-pressed", String(draft.copyDays.has(Number(c.dataset.day)))));
+    for (let t = 0; t < 7; t++) {
+      if (t === d) continue;
+      const chip = el("button", "chip", DAYS_SHORT[t]);
+      chip.dataset.day = t;
+      chip.addEventListener("click", () => { if (draft.copyDays.has(t)) draft.copyDays.delete(t); else draft.copyDays.add(t); draft.dirty = true; sync(); });
+      chips.append(chip);
+    }
+    const preset = (label, list) => {
+      const b = el("button", "chip", label);
+      b.addEventListener("click", () => { draft.copyDays = new Set(list.filter((t) => t !== d)); draft.dirty = true; sync(); });
+      chips.append(b);
+    };
+    preset("Lun → ven", [0, 1, 2, 3, 4]);
+    preset("Week-end", [5, 6]);
+    preset("Tous", [0, 1, 2, 3, 4, 5, 6]);
+    const apply = el("button", "filled", "Copier");
+    apply.addEventListener("click", () => {
+      for (const t of draft.copyDays) draft.days[t] = clone(draft.days[d]);
+      if (draft.copyDays.size) draft.dirty = true;
+      draft.copyFrom = null;
+      redrawDays();
+    });
+    sync();
+    panel.append(chips, apply);
+    card.append(panel);
+  }
+  return card;
+}
+
+async function saveSchedule() {
+  const days = draft.days.map((ranges) => clone(ranges).sort((a, b) => a[0] - b[0]));
+  const has = days.some((ranges) => ranges.length > 0);
+  const previous = plan && plan.schedules[editing];
+  const keptOff = !!previous && !previous.enabled && previous.days.some((ranges) => ranges.length > 0); // Switched off
+  const schedules = {[editing]: {enabled: has && !keptOff, days}};
+  for (const target of draft.targets) schedules[target] = {enabled: has, days};
+  const updated = await post("/api/schedule", {schedules});
+  if (!updated) return;
+  draft = null;
+  const n = Object.keys(schedules).length;
+  toast(n > 1 ? `Programme enregistré pour ${n} radiateurs` : "Programme enregistré");
+  location.hash = "#/" + encodeURIComponent(editing);
+  setPlan(updated);
+}
+
+/* Vacation */
+
+function openVacation() {
+  const v = currentVacation();
+  const limits = (plan && plan.limits) || {frost: 8, preheat_h: 12, frost_min: 5, frost_max: 12};
+  vacForm = v
+    ? {now: false, start: v.start, end: v.end, preheat_h: v.preheat_h, mode: v.mode, frost: v.frost, sources: new Set(v.sources), dirty: false}
+    : {now: true, start: null, end: null, preheat_h: limits.preheat_h, mode: "frost", frost: limits.frost,
+       sources: new Set([...devices.keys()].filter((s) => !isTest(s))), dirty: false};
+  vacForm.kind = vacKind(v);
+  $("v-start").value = toInput(vacForm.start);
+  $("v-end").value = toInput(vacForm.end);
+  renderVacation();
+}
+
+function renderVacationStatus() {
+  const v = currentVacation(), waiting = waitingRestores();
+  $("v-status").hidden = !v && !waiting.length;
+  $("v-back").hidden = !inProgress(v);
+  if (!v && !waiting.length) return;
+  if (!v) {
+    $("v-status-title").textContent = "Retour d'absence : radiateurs à rétablir";
+    $("v-status-sub").textContent = `Dès qu'ils seront joignables : ${waiting.join(", ")}`;
+  } else if (v.phase === null) {
+    $("v-status-title").textContent = "Absence programmée";
+    $("v-status-sub").textContent = `Départ ${whenText(v.start)} · ${vacationModeText(v)}`;
+  } else if (v.phase === "away") {
+    $("v-status-title").textContent = `Absence en cours : ${vacationModeText(v)}`;
+    $("v-status-sub").textContent = `Relance en éco ${whenText(v.preheat_at)} · retour ${whenText(v.end)}`;
+  } else {
+    $("v-status-title").textContent = "Relance en cours : radiateurs en éco";
+    $("v-status-sub").textContent = `Retour ${whenText(v.end)}`;
+  }
+}
+
+function renderVacation() {
+  const f = vacForm;
+  const started = f.kind === "started";
+  const limits = (plan && plan.limits) || {frost_min: 5, frost_max: 12};
+  $("title").textContent = "Absence";
+  $("subtitle").textContent = "Arrêt ou hors-gel, puis relance avant le retour";
+  document.title = "Absence · Warm Control";
+  renderVacationStatus();
+
+  document.querySelectorAll("#v-when button").forEach((b) => {
+    b.setAttribute("aria-pressed", String((b.dataset.now === "1") === f.now));
+    b.disabled = started;
+  });
+  $("v-start").hidden = f.now;
+  $("v-start").disabled = started;
+  document.querySelectorAll("#v-preheat button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.h) === f.preheat_h)));
+  document.querySelectorAll("#v-mode button").forEach((b) => {
+    b.setAttribute("aria-pressed", String(b.dataset.mode === f.mode));
+    b.disabled = started;
+  });
+  $("v-frost").hidden = f.mode !== "frost";
+  $("v-frost").querySelector("output").textContent = `${fmt1(f.frost)} °C`;
+  $("v-frost").querySelectorAll("button").forEach((b) => {
+    const next = f.frost + Number(b.dataset.delta);
+    b.disabled = started || next < limits.frost_min || next > limits.frost_max;
+  });
+  $("v-mode-text").textContent = f.mode === "frost"
+    ? "Chaque radiateur choisi reste allumé, en éco à cette température (même s'il était éteint), pour protéger du gel ; ses consignes sont rétablies à la relance."
+    : "Les radiateurs allumés sont éteints (aucune mesure pendant l'absence) ; ceux déjà éteints ne sont pas touchés.";
+
+  const chips = $("v-sources");
+  chips.replaceChildren();
+  for (const view of devices.values()) {
+    const chip = el("button", "chip", view.label);
+    chip.setAttribute("aria-pressed", String(f.sources.has(view.source)));
+    chip.disabled = started;
+    chip.addEventListener("click", () => {
+      if (f.sources.has(view.source)) f.sources.delete(view.source); else f.sources.add(view.source);
+      f.dirty = true;
+      renderVacation();
+    });
+    chips.append(chip);
+  }
+
+  $("v-summary").textContent = vacationSummary();
+  $("v-save").textContent = started ? "Enregistrer le retour" : f.kind === "planned" ? "Mettre à jour l'absence" : "Programmer l'absence";
+  $("v-cancel").hidden = f.kind !== "planned";
+}
+
+function vacationSummary() {
+  const f = vacForm;
+  const end = fromInput($("v-end").value);
+  const start = f.now ? Date.now() / 1000 : fromInput($("v-start").value);
+  if (!f.now && !start) return "Indique la date et l'heure du départ.";
+  if (!end) return "Indique la date et l'heure du retour.";
+  if (end <= start) return "Le retour doit suivre le départ.";
+  if (!f.sources.size) return "Choisis au moins un radiateur.";
+  const relaunch = Math.max(start, end - f.preheat_h * 3600);
+  const during = f.mode === "frost" ? `hors-gel à ${fmt1(f.frost)} °C` : "radiateurs allumés éteints";
+  const from = f.kind === "started" ? "Depuis le départ" : f.now ? "Dès maintenant" : `À partir du ${longText(start)}`;
+  return `${from} : ${during} (${f.sources.size} radiateur${f.sources.size > 1 ? "s" : ""}). ` +
+         `Relance en éco le ${longText(relaunch)}${f.mode === "frost" ? ", avec les consignes d'avant le départ" : ""}. ` +
+         `Retour le ${longText(end)} : chacun reprend son programme, ou le mode qu'il avait avant le départ.`;
+}
+
+async function saveVacation() {
+  const f = vacForm;
+  const started = f.kind === "started"; // As built: a click racing a plan event is checked by the server
+  const end = fromInput($("v-end").value);
+  if (!end) { toast("Indique la date et l'heure du retour"); return; }
+  let body;
+  if (started) {
+    body = {action: "edit", end, preheat_h: f.preheat_h};
+  } else {
+    const start = f.now ? Date.now() / 1000 : fromInput($("v-start").value);
+    if (!start) { toast("Indique la date et l'heure du départ"); return; }
+    if (!f.sources.size) { toast("Choisis au moins un radiateur"); return; }
+    if (f.now && !confirm(`Partir maintenant ?\n\n${vacationSummary()}`)) return;
+    body = {action: "set", start, end, preheat_h: f.preheat_h, mode: f.mode, frost: f.frost, sources: [...f.sources]};
+  }
+  const updated = await post("/api/vacation", body);
+  if (!updated) return;
+  toast(started ? "Retour modifié" : "Absence programmée");
+  plan = updated;
+  openVacation();
+}
+
+/* ---------- Navigation & events ---------- */
+
+function route() {
+  const hash = location.hash;
+  let match, source = null;
+  screen = "dashboard";
+  current = editing = null;
+  if (hash === "#/absence") {
+    screen = "vacation";
+  } else if ((match = hash.match(/^#\/programme\/(.+)$/)) && devices.has(source = decodeURIComponent(match[1]))) {
+    screen = "editor";
+    editing = source;
+  } else if ((match = hash.match(/^#\/(.+)$/)) && devices.has(source = decodeURIComponent(match[1]))) {
+    screen = "page";
+    current = source;
+  }
+  for (const id of ["dashboard", "page", "editor", "vacation"]) $(id).hidden = screen !== id;
+  const sub = screen !== "dashboard";
+  $("back").hidden = !sub;
+  $("subtitle").hidden = !sub;
+  $("rename").hidden = screen !== "page";
+  $("vac-open").hidden = screen !== "dashboard";
+  chart.hoverX = null;
+  $("tooltip").hidden = true;
+  window.scrollTo(0, 0);
+  if (screen === "dashboard") {
+    $("title").textContent = "Warm Control";
+    document.title = "Warm Control";
+    renderDashboard();
+  } else if (screen === "page") {
+    renderPage();
+    openHistory(false);
+  } else if (screen === "editor") {
+    openEditor();
+  } else {
+    openVacation();
+  }
+}
+
+$("back").addEventListener("click", () => { location.hash = screen === "editor" ? "#/" + encodeURIComponent(editing) : ""; });
+$("vac-open").addEventListener("click", () => { location.hash = "#/absence"; });
+$("banner").addEventListener("click", (e) => { if (!e.target.closest("button")) location.hash = "#/absence"; });
+$("banner").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === $("banner")) { e.preventDefault(); location.hash = "#/absence"; } });
+$("banner-back").addEventListener("click", backNow);
+$("banner-forget").addEventListener("click", forgetRestores);
+$("v-back").addEventListener("click", backNow);
+$("p-edit").addEventListener("click", () => { location.hash = "#/programme/" + encodeURIComponent(current); });
+$("p-enabled").addEventListener("click", async () => {
+  const schedule = plan && plan.schedules[current];
+  if (!schedule || !schedule.days.some((ranges) => ranges.length)) { location.hash = "#/programme/" + encodeURIComponent(current); return; }
+  const updated = await post("/api/schedule", {schedules: {[current]: {enabled: !schedule.enabled, days: schedule.days}}});
+  if (updated) setPlan(updated);
+});
+$("p-resume").addEventListener("click", async () => {
+  const updated = await post("/api/schedule/resume", {source: current});
+  if (updated) setPlan(updated);
+});
+$("e-cancel").addEventListener("click", () => { draft = null; location.hash = "#/" + encodeURIComponent(editing); });
+$("e-save").addEventListener("click", saveSchedule);
+$("v-when").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  vacForm.now = b.dataset.now === "1";
+  vacForm.dirty = true;
+  if (!vacForm.now && !$("v-start").value) $("v-start").value = toInput(Math.ceil(Date.now() / 3600000) * 3600);
+  renderVacation();
+});
+$("v-preheat").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  vacForm.preheat_h = Number(b.dataset.h);
+  vacForm.dirty = true;
+  renderVacation();
+});
+$("v-mode").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  vacForm.mode = b.dataset.mode;
+  vacForm.dirty = true;
+  renderVacation();
+});
+$("v-frost").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  vacForm.frost += Number(b.dataset.delta);
+  vacForm.dirty = true;
+  renderVacation();
+});
+for (const id of ["v-start", "v-end"]) $(id).addEventListener("input", () => { vacForm.dirty = true; $("v-summary").textContent = vacationSummary(); });
+$("v-save").addEventListener("click", saveVacation);
+$("v-cancel").addEventListener("click", async () => {
+  if (!confirm("Annuler l'absence programmée ?")) return;
+  const updated = await post("/api/vacation", {action: "cancel"});
+  if (updated) { toast("Absence annulée"); plan = updated; openVacation(); }
+});
+$("rename").addEventListener("click", async () => {
+  const view = devices.get(current);
+  const label = prompt("Nom du radiateur", view.label);
+  if (label === null) return;
+  const updated = await post("/api/label", {source: current, label});
+  if (updated) { devices.set(updated.source, updated); render(); }
+});
+document.querySelectorAll(".stepper button[data-eco]").forEach((b) =>
+  b.addEventListener("click", () => stepOrder(b.dataset.eco === "1", Number(b.dataset.delta))));
+$("d-eco").addEventListener("click", () => {
+  const view = devices.get(current), s = view.state, eco = !s.eco;
+  command(current, {command: "temp", eco, order: eco ? s.order_eco : s.order});
+});
+$("d-power").addEventListener("click", () => {
+  const view = devices.get(current);
+  if (view.state.power === false) { command(current, {command: "power", state: true}); return; }
+  if (confirm(`Éteindre ${view.label} ?\n\nLa chauffe et l'écran sont coupés ; le module reste joignable pour être rallumé d'ici, depuis l'appli ou par le bouton PWR.`))
+    command(current, {command: "power", state: false});
+});
+$("range").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  hours = Number(b.dataset.hours);
+  try { localStorage.setItem("warm.hours", String(hours)); } catch (err) {}
+  syncRange();
+  openHistory(false);
+});
+function syncRange() {
+  document.querySelectorAll("#range button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.hours) === hours)));
+}
+const canvas = $("canvas");
+canvas.addEventListener("pointermove", (e) => { chart.hoverX = e.offsetX; drawHistory(); });
+canvas.addEventListener("pointerleave", () => { chart.hoverX = null; $("tooltip").hidden = true; drawHistory(); });
+new ResizeObserver(() => { if (current) drawHistory(); }).observe($("chart"));
+window.addEventListener("resize", () => { if (screen === "dashboard") renderDashboard(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+window.addEventListener("hashchange", route);
+// Moving time axis, "il y a…" texts, next edges
+setInterval(() => {
+  if (screen === "page") { renderPage(); if (Date.now() - (chart.history?.loaded || 0) > 300000) openHistory(true); }
+  else if (screen === "vacation") { renderVacationStatus(); $("v-summary").textContent = vacationSummary(); }
+  else render();
+}, 60000);
+
+syncRange();
+connect();
+</script>
+</body>
+</html>

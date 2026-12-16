@@ -19,6 +19,7 @@ private:
     MQTTClient* mqtt;
     mqtt_on_message_callback on_message_callback;
     void* context;
+    uint32_t last_try_ms;   // dernière tentative de connexion au broker
 
 private:
     bool check_connection(void);
@@ -26,9 +27,14 @@ private:
 public:
     void* get_context(void) { return(this->context); }
     mqtt_on_message_callback get_callback(void) { return(this->on_message_callback); }
-    bool check_topic(String topic) { return(topic == g_config.hostname); }
     String get_topic(String topic);
-    bool publish(String& message, String* sub_topic=NULL);
+    bool connected(void) { return(this->mqtt->connected()); }
+    // Message vers un topic précis (réponse à l'expéditeur d'une commande)
+    bool publish_to(const String& topic, String& message);
+    // Événement non sollicité : publié au serveur et à l'appli, sous
+    // <topic>/<nom> (warm/salon → warm/server/salon et warm/app/salon),
+    // sauf à skip (warm/server ou warm/app) s'il est donné
+    bool publish(String& message, const String& skip = "");
     void loop(void);
 };
 

@@ -10,11 +10,19 @@ PWR        LOK
 DEC        SET
 */
 /* /!\ PIN 34, 35, 36, 39 have no pulls */
+#define BED1 0
+#if BED1
+#define BUTTON_PWR    35
+#define BUTTON_DEC    32
+#define BUTTON_SET    13
+#define BUTTON_LOK    14
+#else
+#define BUTTON_PWR    32
+#define BUTTON_DEC    13
+#define BUTTON_SET    14
+#define BUTTON_LOK    35
+#endif
 #define BUTTON_INC    27
-#define BUTTON_PWR    32//35
-#define BUTTON_DEC    13//32
-#define BUTTON_SET    14//13
-#define BUTTON_LOK    35//14
 #define BUTTON_ECO    33
 
 typedef enum _io_change {

@@ -18,13 +18,27 @@ private:
     bool heat_on;
     uint16_t screen_width;
     uint16_t screen_height;
-    uint16_t tube_height;
     int screen_off_ms;
     uint power_count;
-    // 0: default ON, 1:TOP, 2:RIGHT, 3:BTTOM, 4:LEFT, 5:OFF, 6:INFO 
+    // 0: default ON, 1:TOP, 2:RIGHT, 3:BTTOM, 4:LEFT, 5:OFF, 6:INFO
     uint power_side;
-    double max_temp_deg;
     Adafruit_ST7735* screen;
+    // Dernier état dessiné : seul ce qui change est redessiné (pas de scintillement)
+    double drawn_read;     // NAN = à redessiner
+    double drawn_ref;      // NAN = à redessiner
+    double last_ref;       // dernière consigne reçue
+    int8_t drawn_ref_eco;  // couleur de la consigne dessinée (-1 = à redessiner)
+    int8_t drawn_eco;      // -1 = à redessiner
+    int8_t drawn_heat;     // -1 = à redessiner
+    int16_t drawn_level;   // hauteur du mercure dessinée (-1 = à redessiner)
+
+private:
+    void invalidate(void);
+    int16_t tube_level(double temp);
+    void draw_order(void);
+    void draw_status(void);
+    void draw_unit(int16_t x, int16_t y, uint8_t size, uint16_t color);
+    void print_centered(const String& text, uint8_t size, uint16_t color, int16_t y);
 
 public:
     bool init(void);

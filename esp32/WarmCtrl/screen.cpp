@@ -44,10 +44,29 @@ s = size
 */
 
 #define MARGE 12
-#define RAYON 16
-#define INTER 6
-#define TUBE_WIDTH 12
-#define TUBE_ROUND  6
+
+/*
+ Disposition (paysage 160x128) :
+   - à gauche : thermomètre (mercure = mesure, échelle TUBE_MIN..TUBE_MAX °C,
+     graduations tous les 5 °C, repère triangulaire = consigne active)
+   - à droite : MESURE en grand, CONSIGNE (orange, verte en mode éco), puis
+     une ligne d'état : badge ECO et flamme CHAUFFE (allumés ou grisés)
+ Les textes sont dessinés avec leur fond (setTextColor(fg, bg)) et seules
+ les zones qui changent sont redessinées : pas d'effacement visible.
+*/
+#define TUBE_X         20     // axe du thermomètre
+#define TUBE_WIDTH     12
+#define TUBE_ROUND      6
+#define TUBE_TOP        6
+#define BULB_Y        110
+#define BULB_RAYON     13
+#define TUBE_MIN      5.0     // °C en bas du tube
+#define TUBE_MAX     30.0     // °C en haut du tube
+#define PANEL_X        44     // début de la zone de texte
+
+#define COLOR_GRAY      0x8410
+#define COLOR_DARKGRAY  0x39E7
+#define COLOR_ORANGE    0xFD20
 
 #define IO_PIN_RESET  16
 #define IO_PIN_CS0     5
@@ -60,6 +79,10 @@ s = size
 
 static Screen* screen;
 
+// Bas et haut de la colonne de mercure (intérieur du tube)
+static const int16_t level_top    = TUBE_TOP + TUBE_ROUND;
+static const int16_t level_bottom = BULB_Y - BULB_RAYON + 2;
+
 Screen::Screen(void) {
 
     pinMode(IO_PIN_LIGHT, OUTPUT);
@@ -70,12 +93,22 @@ Screen::Screen(void) {
     this->screen->setTextWrap(false);
     this->screen_width = this->screen->width();
     this->screen_height = this->screen->height();
-    this->tube_height = screen_height - 2 * (RAYON + MARGE) + TUBE_ROUND;
     this->screen_off_ms = 0;
     this->power_side = 0;
     this->heat_on = false;
     this->eco_on = false;
+    this->last_ref = NAN;
     this->init();
+}
+
+void Screen::invalidate(void) {
+
+    this->drawn_read    = NAN;
+    this->drawn_ref     = NAN;
+    this->drawn_ref_eco = -1;
+    this->drawn_eco     = -1;
+    this->drawn_heat    = -1;
+    this->drawn_level   = -1;
 }
 
 bool Screen::init(void) {
@@ -83,9 +116,24 @@ bool Screen::init(void) {
     if (this->power_side < 6) {
 
         this->clear();
-        this->screen->drawRoundRect(this->screen_width / 2 - TUBE_WIDTH / 2, MARGE, TUBE_WIDTH, this->tube_height, TUBE_ROUND, ST77XX_WHITE);
-        this->screen->drawCircle(this->screen_width / 2, this->screen_height - MARGE - RAYON, RAYON, ST77XX_WHITE);
-        this->screen->fillCircle(this->screen_width / 2, this->screen_height - MARGE - RAYON, RAYON - 1, ST77XX_RED);
+        this->invalidate();
+        // Thermomètre : tube, réservoir et graduations tous les 5 °C
+        this->screen->drawRoundRect(TUBE_X - TUBE_WIDTH / 2, TUBE_TOP, TUBE_WIDTH, BULB_Y - TUBE_TOP, TUBE_ROUND, ST77XX_WHITE);
+        this->screen->fillCircle(TUBE_X, BULB_Y, BULB_RAYON, ST77XX_WHITE);
+        this->screen->fillCircle(TUBE_X, BULB_Y, BULB_RAYON - 1, ST77XX_RED);
+        for (int deg = 10; deg < TUBE_MAX; deg += 5) {
+
+            int16_t y = this->tube_level(deg);
+            this->screen->drawFastHLine(TUBE_X - TUBE_WIDTH / 2 - (deg == 20 ? 6 : 4), y, deg == 20 ? 5 : 3, COLOR_GRAY);
+        }
+        // Libellés
+        this->screen->setTextSize(1);
+        this->screen->setTextColor(COLOR_GRAY, ST77XX_BLACK);
+        this->screen->setCursor(PANEL_X, 6);
+        this->screen->print("MESURE");
+        this->screen->setCursor(PANEL_X, 58);
+        this->screen->print("CONSIGNE");
+        this->screen->drawFastHLine(PANEL_X, 50, this->screen_width - PANEL_X - 6, COLOR_DARKGRAY);
         this->backlight(true);
         this->power_side = 0;
         this->screen_off_ms = 0;
@@ -105,32 +153,63 @@ void Screen::backlight(bool light_on) {
     }
 }
 
+// Ordonnée du niveau correspondant à temp dans le tube (bornée à l'échelle)
+int16_t Screen::tube_level(double temp) {
+
+    double ratio = (temp - TUBE_MIN) / (TUBE_MAX - TUBE_MIN);
+    ratio = (ratio < 0) ? 0 : ((ratio > 1) ? 1 : ratio);
+    return level_bottom - int16_t(ratio * (level_bottom - level_top));
+}
+
+// Symbole « °C » après une valeur : petit cercle + C, à la taille du texte
+void Screen::draw_unit(int16_t x, int16_t y, uint8_t size, uint16_t color) {
+
+    uint8_t unit_size = (size > 2) ? 2 : size;
+    this->screen->drawCircle(x + size + 1, y + size + 1, size, color);
+    this->screen->setTextSize(unit_size);
+    this->screen->setTextColor(color, ST77XX_BLACK);
+    this->screen->setCursor(x + 2 * size + 5, y);
+    this->screen->print("C");
+}
+
+void Screen::print_centered(const String& text, uint8_t size, uint16_t color, int16_t y) {
+
+    int16_t  x1, y1;
+    uint16_t width, height;
+    this->screen->setTextSize(size);
+    this->screen->getTextBounds(text, 0, 0, &x1, &y1, &width, &height);
+    if (width > this->screen_width - 8 && size > 1) {
+
+        // Trop long (hostname…) : taille inférieure
+        this->print_centered(text, size - 1, color, y);
+        return;
+    }
+    this->screen->setTextColor(color);
+    this->screen->setCursor((this->screen_width - width) / 2, y);
+    this->screen->print(text);
+}
+
 void Screen::display_info(void) {
 
     if (this->power_side < 6) {
 
         this->clear();
-        this->screen->drawRect(0, 0, this->screen_width, this->screen_height, ST77XX_WHITE);
-        int16_t  x, y;
-        uint16_t width[3], height[3], total_height = 0;
-        uint16_t colors[3] = { ST77XX_RED, ST77XX_GREEN, ST77XX_BLUE };
-        uint8_t size[3] = { 3, 2, 1 };
-        String infos[3] = { VERSION, g_config.hostname, String("http://") + wifi_get_ip_address() };
-        for (int i =0 ; i < 3 ; i++) {
+        this->screen->drawRoundRect(0, 0, this->screen_width, this->screen_height, 8, COLOR_DARKGRAY);
+        String ip = wifi_get_ip_address();
+        this->print_centered("WarmCtrl", 2, COLOR_ORANGE, 12);
+        this->print_centered(VERSION, 2, ST77XX_WHITE, 40);
+        this->print_centered(g_config.hostname, 2, ST77XX_CYAN, 68);
+        if (wifi_get_link() == WIFI_LINK_OFF) {
 
-            this->screen->setTextSize(size[i]);
-            this->screen->getTextBounds(infos[i], this->screen->getCursorX(), this->screen->getCursorY(), &x, &y, &width[i], &height[i]);
-            total_height += height[i];
-        }
-        y = (this->screen_height - (total_height + 2*INTER)) / 2;
-        for (int i =0 ; i < 3 ; i++) {
+            this->print_centered("WiFi coupe", 1, COLOR_GRAY, 98);
+            this->print_centered("config. par Bluetooth", 1, COLOR_GRAY, 110);
+        } else if (ip.isEmpty()) {
 
-            x = (this->screen_width - width[i]) / 2;
-            this->screen->setTextSize(size[i]);
-            this->screen->setTextColor(colors[i]);
-            this->screen->setCursor(x, y);
-            this->screen->println(infos[i]);
-            y += height[i] + INTER;
+            this->print_centered("WiFi: connexion...", 1, COLOR_GRAY, 98);
+            this->print_centered(g_config.wifi_ssid, 1, COLOR_GRAY, 110);
+        } else {
+
+            this->print_centered("http://" + ip, 1, ST77XX_WHITE, 104);
         }
         this->backlight(true);
         this->screen_off_ms = -1;
@@ -153,85 +232,122 @@ void Screen::display_saved(void) {
         uint16_t width, height;
         const char* msg = "SAUVE";
         this->screen->setTextSize(2);
-        this->screen->setTextColor(ST77XX_GREEN);
         this->screen->getTextBounds(msg, 0, 0, &x, &y, &width, &height);
-        int16_t bx = (this->screen_width  - width)  / 2 - 8;
-        int16_t by = (this->screen_height - height) / 2 - 6;
-        this->screen->fillRoundRect(bx, by, width + 16, height + 12, 6, ST77XX_BLACK);
-        this->screen->drawRoundRect(bx, by, width + 16, height + 12, 6, ST77XX_GREEN);
+        int16_t bx = (this->screen_width  - width)  / 2 - 10;
+        int16_t by = (this->screen_height - height) / 2 - 8;
+        this->screen->fillRoundRect(bx, by, width + 20, height + 16, 8, ST77XX_GREEN);
+        this->screen->setTextColor(ST77XX_BLACK);
         this->screen->setCursor((this->screen_width - width) / 2, (this->screen_height - height) / 2);
-        this->screen->println(msg);
+        this->screen->print(msg);
         this->backlight(true);
     }
+}
+
+void Screen::draw_order(void) {
+
+    // Consigne active : valeur (orange, verte en éco) et repère sur le tube
+    uint16_t color = this->eco_on ? ST77XX_GREEN : COLOR_ORANGE;
+    char text[8];
+    snprintf(text, sizeof(text), "%5.2f", this->last_ref);
+    this->screen->setTextSize(2);
+    this->screen->setTextColor(color, ST77XX_BLACK);
+    this->screen->setCursor(PANEL_X, 70);
+    this->screen->print(text);
+    this->draw_unit(PANEL_X + 62, 70, 2, color);
+
+    int16_t x = TUBE_X + TUBE_WIDTH / 2 + 2;
+    this->screen->fillRect(x, level_top - 4, 7, level_bottom - level_top + 9, ST77XX_BLACK);
+    int16_t y = this->tube_level(this->last_ref);
+    this->screen->fillTriangle(x, y, x + 6, y - 4, x + 6, y + 4, color);
+
+    this->drawn_ref     = this->last_ref;
+    this->drawn_ref_eco = this->eco_on;
+}
+
+void Screen::draw_status(void) {
+
+    // Badge ECO
+    uint16_t eco_color = this->eco_on ? ST77XX_GREEN : COLOR_DARKGRAY;
+    this->screen->fillRoundRect(PANEL_X, 100, 42, 22, 5, this->eco_on ? ST77XX_GREEN : ST77XX_BLACK);
+    this->screen->drawRoundRect(PANEL_X, 100, 42, 22, 5, eco_color);
+    this->screen->setTextSize(2);
+    this->screen->setTextColor(this->eco_on ? ST77XX_BLACK : COLOR_DARKGRAY);
+    this->screen->setCursor(PANEL_X + 4, 104);
+    this->screen->print("ECO");
+
+    // Flamme CHAUFFE
+    uint16_t heat_color = this->heat_on ? COLOR_ORANGE : COLOR_DARKGRAY;
+    int16_t fx = PANEL_X + 56;
+    this->screen->fillRect(fx - 6, 98, 13, 26, ST77XX_BLACK);
+    this->screen->fillTriangle(fx - 5, 114, fx + 5, 114, fx, 99, heat_color);
+    this->screen->fillCircle(fx, 116, 5, heat_color);
+    if (this->heat_on) {
+
+        this->screen->fillCircle(fx, 117, 2, ST77XX_YELLOW);   // cœur de la flamme
+    }
+    this->screen->setTextSize(1);
+    this->screen->setTextColor(heat_color, ST77XX_BLACK);
+    this->screen->setCursor(fx + 9, 108);
+    this->screen->print("CHAUFFE");
+
+    this->drawn_eco  = this->eco_on;
+    this->drawn_heat = this->heat_on;
 }
 
 void Screen::display_temp_read(double temp) {
 
     if (!this->power_side) {
 
-        int16_t  x, y;
-        uint16_t width, height;
-        // TUBE of mercure
-        // Clear widget
-        uint16_t size = 0;
-        uint16_t max = this->tube_height - 2 * TUBE_ROUND;
-        this->screen->fillRect(this->screen_width / 2 - (TUBE_WIDTH - 1) / 2, MARGE + TUBE_ROUND, TUBE_WIDTH - 2, max - size, ST77XX_BLACK);
-        if (temp >= MIN_TEMP_DEG && temp <= MAX_TEMP_DEG) {
+        bool error = (temp == ERROR_TEMP);
 
-            // Set red widget size
-            size = (temp * max) / MAX_TEMP_DEG;
-            this->screen->fillRect(this->screen_width / 2 - (TUBE_WIDTH - 1) / 2, MARGE + TUBE_ROUND + max - size, TUBE_WIDTH - 2, size + TUBE_ROUND, ST77XX_RED);
+        // Mercure : seule la différence de hauteur est redessinée
+        int16_t level = error ? level_bottom : this->tube_level(temp);
+        if (level != this->drawn_level) {
+
+            int16_t x = TUBE_X - TUBE_WIDTH / 2 + 2;
+            this->screen->fillRect(x, level_top, TUBE_WIDTH - 4, level - level_top, ST77XX_BLACK);
+            this->screen->fillRect(x, level, TUBE_WIDTH - 4, level_bottom - level + 1, ST77XX_RED);
+            this->drawn_level = level;
         }
-        // TEMP measured
-        // Set text properties
-        this->screen->setTextColor(ST77XX_RED);
-        this->screen->setTextSize(3);
-        // Compute text size
-        this->screen->getTextBounds("88.8", this->screen->getCursorX(), this->screen->getCursorY(), &x, &y, &width, &height);
-        // Clear previous text
-        this->screen->setCursor((MARGE + this->screen_width + TUBE_WIDTH) / 2, MARGE + (this->tube_height - height) / 2);
-        this->screen->fillRect((MARGE + this->screen_width + TUBE_WIDTH) / 2, MARGE + (this->tube_height - height) / 2, width, height, ST77XX_BLACK);
-        // Print new text — "Err" si capteur HS, sinon la température mesurée
-        if (temp == ERROR_TEMP) {
-            this->screen->println("Err");
-        } else {
-            this->screen->println(temp, 1);
+
+        // Mesure : 4 caractères cadrés à droite, fond noir (pas d'effacement)
+        if (!(temp == this->drawn_read)) {
+
+            char text[8];
+            if (error) {
+                snprintf(text, sizeof(text), "Err ");
+            } else {
+                snprintf(text, sizeof(text), "%4.1f", temp);
+            }
+            this->screen->setTextSize(3);
+            this->screen->setTextColor(error ? ST77XX_RED : ST77XX_WHITE, ST77XX_BLACK);
+            this->screen->setCursor(PANEL_X, 18);
+            this->screen->print(text);
+            this->screen->fillRect(PANEL_X + 74, 16, this->screen_width - PANEL_X - 74, 28, ST77XX_BLACK);
+            if (!error) {
+                this->draw_unit(PANEL_X + 74, 18, 3, ST77XX_WHITE);
+            }
+            this->drawn_read = temp;
         }
-        // HEAT state
-        const int rayon = 8;
-        this->screen->fillCircle(this->screen_width - 1*MARGE - rayon, this->screen_height - 3*MARGE + rayon, rayon, this->heat_on ? ST77XX_RED : ST77XX_BLUE);
-        // ECO state
-        // Set text properties
-        this->screen->setTextColor(ST77XX_GREEN);
-        this->screen->setTextSize(2);
-        // Compute text size
-        this->screen->getTextBounds("ECO", this->screen->getCursorX(), this->screen->getCursorY(), &x, &y, &width, &height);
-        // Clear previous text
-        this->screen->setCursor(MARGE, this->screen_height - 3*MARGE);
-        this->screen->fillRect(MARGE, this->screen_height - 3*MARGE, width, height, ST77XX_BLACK);
-        if (this->eco_on) {
-            // Print new text
-            this->screen->println("ECO");
+
+        // Couleur de la consigne liée au mode éco
+        if (!isnan(this->last_ref) && (this->drawn_ref_eco != this->eco_on)) {
+
+            this->draw_order();
+        }
+        if ((this->drawn_eco != this->eco_on) || (this->drawn_heat != this->heat_on)) {
+
+            this->draw_status();
         }
     }
 }
 
 void Screen::display_temp_ref(double temp) {
 
-    if (!this->power_side) {
+    this->last_ref = temp;
+    if (!this->power_side && (!(temp == this->drawn_ref) || (this->drawn_ref_eco != this->eco_on))) {
 
-        int16_t  x, y;
-        uint16_t width, height;
-        // Set text properties
-        this->screen->setTextColor(ST77XX_WHITE);
-        this->screen->setTextSize(2);
-        // Compute text size
-        this->screen->getTextBounds("88.88", this->screen->getCursorX(), this->screen->getCursorY(), &x, &y, &width, &height);
-        // Clear previous text
-        this->screen->setCursor(MARGE, MARGE + (this->tube_height - height) / 2);
-        this->screen->fillRect(MARGE, MARGE + (this->tube_height - height) / 2, width, height, ST77XX_BLACK);
-        // Print new text
-        this->screen->println(temp, 2);
+        this->draw_order();
     }
 }
 

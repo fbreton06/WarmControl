@@ -3,3 +3,4 @@ esp32/**/build/
 *.wpu
 Kicad/*-backups/
 Kicad/fp-info-cache
+*.bin

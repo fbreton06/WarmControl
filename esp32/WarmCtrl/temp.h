@@ -40,6 +40,11 @@ public:
     void dec(void) { set_value(get_value() - STEP_TEMP_DEG); }
     double get_value(void) { return (this->eco_mode ? this->eco_deg : this->ref_deg); }
     void   set_value(double value);
+    // Fixe les deux consignes ; la consigne éco reste inférieure ou égale à la normale
+    void   set_orders(double ref_deg, double eco_deg) {
+        this->ref_deg = check_high_bound(check_low_bound(ref_deg));
+        this->eco_deg = check_high_bound(check_low_bound(eco_deg), this->ref_deg);
+    }
     double read(void);
 };
 
